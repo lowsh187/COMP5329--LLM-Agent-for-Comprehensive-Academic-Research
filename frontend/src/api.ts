@@ -1,7 +1,14 @@
 import { demoResult } from "./mockData";
-import type { ExperimentRequest, ExperimentResult, ResearchRequest, ResearchResult } from "./types";
+import type { ExperimentRequest, ExperimentResult, ResearchJob, ResearchRequest, ResearchResult } from "./types";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://127.0.0.1:8000" : ""))
+  .replace(/\/+$/, "");
+
+export class JobRequestError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+  }
+}
 
 export async function runResearch(request: ResearchRequest, demoMode: boolean): Promise<ResearchResult> {
   if (demoMode) {
@@ -52,6 +59,39 @@ export async function runResearch(request: ResearchRequest, demoMode: boolean): 
 
   const message = await response.text();
   throw new Error(message || "Backend request failed");
+}
+
+export async function submitResearchJob(request: ResearchRequest, key: string): Promise<ResearchJob | null> {
+  const response = await fetch(`${API_BASE_URL}/api/research/jobs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+    body: JSON.stringify(request)
+  });
+  if (response.status === 404) return null;
+  return readJobResponse(response);
+}
+
+export async function readResearchJob(id: string, signal?: AbortSignal): Promise<ResearchJob> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}`, { signal, cache: "no-store" }));
+}
+
+export async function cancelResearchJob(id: string): Promise<ResearchJob> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}`, { method: "DELETE" }));
+}
+
+export async function readResearchResult(id: string, signal?: AbortSignal): Promise<ResearchResult> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}/result`, { signal, cache: "no-store" }));
+}
+
+async function readJobResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new JobRequestError(
+      typeof body?.detail === "string" ? body.detail : `Research request failed (${response.status})`,
+      response.status
+    );
+  }
+  return response.json();
 }
 
 async function postResearch(request: ResearchRequest): Promise<Response> {

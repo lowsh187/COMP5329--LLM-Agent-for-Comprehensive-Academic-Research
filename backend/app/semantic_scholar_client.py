@@ -67,11 +67,12 @@ def parse_semantic_scholar_results(data: dict[str, object]) -> list[Paper]:
             if isinstance(author, dict) and author.get("name"):
                 authors.append(clean_text(str(author["name"])))
 
-        abstract = clean_text(str(item.get("abstract") or "Abstract was not available from Semantic Scholar."))
+        abstract = clean_text(str(item.get("abstract") or ""))
         published = item.get("publicationDate") or item.get("year")
         url = str(item.get("url") or "")
         external_ids = item.get("externalIds") if isinstance(item.get("externalIds"), dict) else {}
         doi = external_ids.get("DOI") if isinstance(external_ids, dict) else None
+        arxiv_id = external_ids.get("ArXiv")
         if doi and not url:
             url = f"https://doi.org/{doi}"
 
@@ -83,6 +84,8 @@ def parse_semantic_scholar_results(data: dict[str, object]) -> list[Paper]:
                 published=str(published) if published else None,
                 url=url or "https://www.semanticscholar.org/",
                 source="Semantic Scholar",
+                doi=str(doi) if doi else None,
+                arxiv_id=str(arxiv_id) if arxiv_id else None,
             )
         )
 

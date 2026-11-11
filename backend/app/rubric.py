@@ -395,7 +395,7 @@ def evaluation_from_rubric_response(data: dict[str, Any]) -> Evaluation:
             continue
         criterion_name = str(item.get("criterion") or "").strip()
         criterion = by_name.get(criterion_name)
-        if not criterion:
+        if not criterion or criterion.name in seen:
             continue
         score = coerce_float(item.get("score"))
         score = min(max(score, 0), criterion.weight)

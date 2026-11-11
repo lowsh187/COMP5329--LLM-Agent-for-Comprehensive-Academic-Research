@@ -5,6 +5,7 @@ export type Paper = {
   published?: string | null;
   url: string;
   source?: string;
+  evidence_scope?: "metadata_only" | "abstract";
 };
 
 export type Evaluation = {
@@ -29,13 +30,28 @@ export type LiteratureTheme = {
 };
 
 export type EvidenceNote = {
-  paper_id: string;
+  paper_id: string | null;
   title: string;
+  unbound_reason?: string | null;
+  source_excerpt?: string | null;
   problem?: string;
   method?: string;
   evidence?: string;
   limitation?: string;
   gap_relevance?: string;
+};
+
+export type ResearchJob = {
+  id: string;
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  error?: string | null;
+};
+
+export type ClaimEvidence = {
+  claim: string;
+  status: "supported" | "needs_verification";
+  paper_id?: string | null;
+  excerpt?: string | null;
 };
 
 export type RubricScore = {
@@ -86,6 +102,8 @@ export type ResearchResult = {
   papers: Paper[];
   literature_themes?: LiteratureTheme[];
   evidence_notes?: EvidenceNote[];
+  claim_evidence?: ClaimEvidence[];
+  claim_audit_status?: "completed" | "unavailable" | null;
   summary?: string | null;
   scholarly_positioning?: string | null;
   domain_router?: string | null;

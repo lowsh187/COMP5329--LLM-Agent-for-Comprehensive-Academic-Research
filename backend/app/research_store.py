@@ -1,0 +1,139 @@
+import hashlib
+import json
+from datetime import datetime, timezone
+from typing import Any
+from uuid import NAMESPACE_URL, UUID, uuid5
+
+from app.models import Paper, ResearchResult
+
+
+def object_id(kind: str, key: str) -> UUID:
+    return uuid5(NAMESPACE_URL, f"comp5329/{kind}/{key}")
+
+
+def content_hash(payload: Any) -> str:
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+async def store_snapshot(connection: Any, snapshot_id: str, payload: dict, papers: list[Paper]) -> list[UUID]:
+    from psycopg.types.json import Jsonb
+
+    inserted = await connection.execute(
+        "INSERT INTO retrieval_snapshots (id, payload) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+        (snapshot_id, Jsonb(payload)),
+    )
+    if inserted.rowcount == 0:
+        old = await (await connection.execute(
+            "SELECT payload FROM retrieval_snapshots WHERE id = %s", (snapshot_id,),
+        )).fetchone()
+        if old["payload"] != payload:
+            raise ValueError(f"Snapshot contents changed for {snapshot_id}")
+        rows = await (await connection.execute(
+            "SELECT paper_version_id FROM retrieval_snapshot_papers WHERE snapshot_id = %s ORDER BY position",
+            (snapshot_id,),
+        )).fetchall()
+        return [row["paper_version_id"] for row in rows]
+    fetched_at = payload.get("retrieved_at")
+    if fetched_at:
+        try:
+            fetched_at = datetime.fromisoformat(fetched_at)
+        except ValueError:
+            fetched_at = datetime.strptime(fetched_at, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+    else:
+        fetched_at = datetime.now(timezone.utc)
+    await connection.execute("SELECT pg_advisory_xact_lock(7053202)")
+    versions = []
+    for position, paper in enumerate(papers, start=1):
+        version = await store_paper(connection, paper, fetched_at)
+        versions.append(version)
+        await connection.execute(
+            """INSERT INTO retrieval_snapshot_papers (snapshot_id, position, paper_version_id)
+               VALUES (%s, %s, %s)""", (snapshot_id, position, version),
+        )
+    return versions
+
+
+async def store_paper(connection: Any, paper: Paper, fetched_at: datetime) -> UUID:
+    from psycopg.types.json import Jsonb
+
+    keys = []
+    if paper.doi:
+        keys.append(f"doi:{paper.doi}")
+    if paper.arxiv_id:
+        keys.append(f"arxiv:{paper.arxiv_id}")
+    if not keys:
+        keys.append(f"source:{paper.source}:{paper.url}:{paper.title.casefold()}")
+    aliases = await (await connection.execute(
+        "SELECT DISTINCT paper_id FROM paper_aliases WHERE identifier = ANY(%s) ORDER BY paper_id", (keys,),
+    )).fetchall()
+    paper_id = aliases[0]["paper_id"] if aliases else object_id("paper", keys[0])
+    await connection.execute("INSERT INTO papers VALUES (%s) ON CONFLICT DO NOTHING", (paper_id,))
+    for alias in aliases[1:]:
+        previous_id = alias["paper_id"]
+        await connection.execute("UPDATE paper_versions SET paper_id = %s WHERE paper_id = %s", (paper_id, previous_id))
+        await connection.execute("UPDATE paper_aliases SET paper_id = %s WHERE paper_id = %s", (paper_id, previous_id))
+    for key in keys:
+        await connection.execute("INSERT INTO paper_aliases VALUES (%s, %s) ON CONFLICT DO NOTHING", (key, paper_id))
+    payload = paper.model_dump(mode="json")
+    digest = content_hash(payload)
+    version = object_id("version", digest)
+    await connection.execute(
+        """INSERT INTO paper_versions (id, paper_id, content_hash, payload)
+           VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING""", (version, paper_id, digest, Jsonb(payload)),
+    )
+    await connection.execute(
+        "INSERT INTO paper_sources VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
+        (version, paper.source, paper.url, fetched_at),
+    )
+    return version
+
+
+async def store_run(
+    connection: Any, run_id: UUID, result: ResearchResult, *, job_id: UUID | None = None,
+) -> None:
+    from psycopg.types.json import Jsonb
+
+    payload = result.model_dump(mode="json")
+    versions = []
+    if result.retrieval_snapshot_id:
+        if job_id:
+            versions = await store_snapshot(connection, result.retrieval_snapshot_id, {
+                "snapshot_id": result.retrieval_snapshot_id,
+                "topic": result.topic,
+                "retrieval_query": result.retrieval_query,
+                "retrieval_details": {
+                    key: value for key, value in (result.embedding_analysis or {}).items() if key.startswith("retrieval_")
+                },
+                "papers": payload["papers"],
+            }, result.papers)
+        else:
+            rows = await (await connection.execute(
+                "SELECT paper_version_id FROM retrieval_snapshot_papers WHERE snapshot_id = %s ORDER BY position",
+                (result.retrieval_snapshot_id,),
+            )).fetchall()
+            versions = [row["paper_version_id"] for row in rows]
+    snapshot = result.retrieval_snapshot_id
+    if not versions and snapshot and not job_id:
+        row = await (await connection.execute(
+            "SELECT id FROM retrieval_snapshots WHERE id = %s", (snapshot,),
+        )).fetchone()
+        snapshot = row["id"] if row else None
+    await connection.execute(
+        "INSERT INTO runs VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+        (run_id, job_id, snapshot, Jsonb(payload)),
+    )
+    for index, claim in enumerate(result.claim_evidence, start=1):
+        chunk_id = None
+        if claim.paper_id and claim.abstract_start is not None and claim.abstract_end is not None and claim.excerpt:
+            paper_index = int(claim.paper_id[1:]) - 1
+            if job_id and 0 <= paper_index < len(versions):
+                version = versions[paper_index]
+                chunk_id = object_id("chunk", f"{version}/{claim.abstract_start}/{claim.abstract_end}")
+                await connection.execute(
+                    "INSERT INTO evidence_chunks VALUES (%s, %s, %s, %s, %s, 'abstract-v1') ON CONFLICT DO NOTHING",
+                    (chunk_id, version, claim.abstract_start, claim.abstract_end, claim.excerpt),
+                )
+        await connection.execute(
+            "INSERT INTO claim_evidence VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
+            (run_id, index, chunk_id, Jsonb(claim.model_dump(mode="json"))),
+        )

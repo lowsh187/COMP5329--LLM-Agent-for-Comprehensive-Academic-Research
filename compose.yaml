@@ -1,0 +1,86 @@
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment:
+    DATABASE_URL: postgresql://research_app:${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}@db:5432/research
+    LLM_API_KEY: ${LLM_API_KEY:?set LLM_API_KEY}
+    LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+    LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+    SEMANTIC_SCHOLAR_API_KEY: ${SEMANTIC_SCHOLAR_API_KEY:-}
+    RESEARCH_PROXY_TOKEN: ${RESEARCH_PROXY_TOKEN:?set RESEARCH_PROXY_TOKEN}
+    RESEARCH_JOB_TIMEOUT_SECONDS: ${RESEARCH_JOB_TIMEOUT_SECONDS:-1200}
+    RESEARCH_JOB_TOKEN_BUDGET: ${RESEARCH_JOB_TOKEN_BUDGET:-500000}
+    RESEARCH_JOB_CALL_BUDGET: ${RESEARCH_JOB_CALL_BUDGET:-100}
+    RESEARCH_JOB_OUTPUT_TOKENS: ${RESEARCH_JOB_OUTPUT_TOKENS:-4096}
+    RESEARCH_JOBS_PER_USER: ${RESEARCH_JOBS_PER_USER:-2}
+    RESEARCH_JOBS_PER_MINUTE: ${RESEARCH_JOBS_PER_MINUTE:-4}
+    CORS_ALLOWED_ORIGINS: ""
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: research
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d research"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "app.worker", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    <<: *backend
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      RESEARCH_DOMAIN: ${RESEARCH_DOMAIN:?set RESEARCH_DOMAIN}
+      RESEARCH_PROXY_TOKEN: ${RESEARCH_PROXY_TOKEN:?set RESEARCH_PROXY_TOKEN}
+      RESEARCH_USERNAME: ${RESEARCH_USERNAME:?set RESEARCH_USERNAME}
+      RESEARCH_PASSWORD_HASH: ${RESEARCH_PASSWORD_HASH:?set RESEARCH_PASSWORD_HASH}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

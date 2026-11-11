@@ -1,6 +1,8 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field, model_validator
+
+from app.paper_ids import normalize_arxiv_id, normalize_doi
 
 ExperimentCondition = Literal[
     "baseline_with_retrieval",
@@ -21,11 +23,11 @@ class ResearchRequest(BaseModel):
     topic: str = Field(..., min_length=3, max_length=500)
     max_papers: int = Field(default=5, ge=1, le=10)
     condition: ExperimentCondition = "multi_stage_with_retrieval"
-    prompt_profile: str = "default"
-    pipeline_mode: str = "full"
-    attention_guidance: str | None = None
+    prompt_profile: str = Field(default="default", max_length=100)
+    pipeline_mode: str = Field(default="full", max_length=100)
+    attention_guidance: str | None = Field(default=None, max_length=8000)
     target_revision: bool = False
-    experiment_id: str | None = None
+    experiment_id: str | None = Field(default=None, max_length=128)
     run_index: int | None = Field(default=None, ge=1)
 
 
@@ -36,6 +38,26 @@ class Paper(BaseModel):
     published: str | None = None
     url: str
     source: str = "Unknown"
+    doi: str | None = None
+    arxiv_id: str | None = None
+
+    @model_validator(mode="after")
+    def normalize_identifiers(self) -> "Paper":
+        self.doi = normalize_doi(self.doi or "") or normalize_doi(self.url)
+        self.arxiv_id = normalize_arxiv_id(self.arxiv_id or "") or normalize_arxiv_id(self.url)
+        return self
+
+    @computed_field
+    @property
+    def evidence_scope(self) -> Literal["metadata_only", "abstract"]:
+        abstract = self.abstract.strip()
+        if (
+            self.source == "Local fallback"
+            or not abstract
+            or abstract.casefold().startswith("abstract was not available from ")
+        ):
+            return "metadata_only"
+        return "abstract"
 
 
 class LiteratureTheme(BaseModel):
@@ -47,8 +69,12 @@ class LiteratureTheme(BaseModel):
 
 
 class EvidenceNote(BaseModel):
-    paper_id: str
+    paper_id: str | None
     title: str
+    unbound_reason: str | None = None
+    source_excerpt: str | None = None
+    abstract_start: int | None = None
+    abstract_end: int | None = None
     problem: str = ""
     method: str = ""
     evidence: str = ""
@@ -82,6 +108,28 @@ class BaselineResult(BaseModel):
     evaluation: Evaluation | None = None
 
 
+class ClaimEvidence(BaseModel):
+    claim: str
+    status: Literal["supported", "needs_verification"]
+    paper_id: str | None = None
+    excerpt: str | None = None
+    abstract_start: int | None = None
+    abstract_end: int | None = None
+
+
+class LLMCallMetrics(BaseModel):
+    stage: str
+    operation: Literal["completion", "embedding"]
+    model: str
+    latency_ms: int = 0
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    total_tokens: int | None = None
+    retry_count: int | None = None
+    finish_reason: str | None = None
+    error_type: str | None = None
+
+
 class RunMetrics(BaseModel):
     condition: ExperimentCondition
     model: str
@@ -97,9 +145,11 @@ class RunMetrics(BaseModel):
     failed_requests: int = 0
     retry_count: int = 0
     fallback_reason: str | None = None
+    llm_calls: list[LLMCallMetrics] = Field(default_factory=list)
 
 
 class ResearchResult(BaseModel):
+    run_id: str | None = None
     experiment_id: str | None = None
     run_index: int | None = None
     topic: str
@@ -109,6 +159,8 @@ class ResearchResult(BaseModel):
     papers: list[Paper]
     literature_themes: list[LiteratureTheme] = Field(default_factory=list)
     evidence_notes: list[EvidenceNote] = Field(default_factory=list)
+    claim_evidence: list[ClaimEvidence] = Field(default_factory=list)
+    claim_audit_status: Literal["completed", "unavailable"] | None = None
     summary: str | None = None
     literature_tension_graph: str | None = None
     scholarly_positioning: str | None = None

@@ -1,9 +1,11 @@
 import json
 from time import perf_counter
 from typing import Any
+from uuid import uuid4
 
 from app.config import settings
 from app.fallback import fallback_evaluation, fallback_stage_outputs
+from app.job_execution import current_execution
 from app.literature_clustering import (
     add_candidate_embedding_alignment,
     analyze_text_against_papers,
@@ -12,9 +14,9 @@ from app.literature_clustering import (
     format_literature_themes,
     rerank_papers_by_query,
 )
-from app.literature_client import clean_retrieval_query, search_literature
+from app.literature_client import add_unique_paper, clean_retrieval_query, search_literature
 from app.llm_client import LLMClient
-from app.models import BaselineResult, Evaluation, EvidenceNote, Paper, ResearchRequest, ResearchResult, RunMetrics
+from app.models import BaselineResult, ClaimEvidence, Evaluation, EvidenceNote, Paper, ResearchRequest, ResearchResult, RunMetrics
 from app.prompts import format_papers_context, load_prompt
 from app.rubric import build_evaluation_prompt, evaluation_from_rubric_response
 from app.storage import save_retrieval_snapshot, save_run
@@ -82,17 +84,34 @@ async def run_research_pipeline(
     request: ResearchRequest,
     papers_override: list[Paper] | None = None,
     retrieval_snapshot_id_override: str | None = None,
+    *,
+    fixed_paper_order: bool = False,
+) -> ResearchResult:
+    llm = LLMClient()
+    try:
+        return await _run_research_pipeline(llm, request, papers_override, retrieval_snapshot_id_override, fixed_paper_order)
+    finally:
+        if llm.client:
+            await llm.client.close()
+
+
+async def _run_research_pipeline(
+    llm: LLMClient,
+    request: ResearchRequest,
+    papers_override: list[Paper] | None,
+    retrieval_snapshot_id_override: str | None,
+    fixed_paper_order: bool,
 ) -> ResearchResult:
     started_at = perf_counter()
-    print(f"[pipeline] start topic={request.topic!r}", flush=True)
+    execution = current_execution.get()
+    run_id = str(execution.job_id if execution else uuid4())
+    print(f"[pipeline] start run_id={run_id} topic={request.topic!r}", flush=True)
     print(f"[pipeline] condition={request.condition}", flush=True)
     retrieval_query = clean_retrieval_query(request.topic)
     if retrieval_query != request.topic.strip():
         print(f"[pipeline] retrieval query={retrieval_query!r}", flush=True)
-    llm = LLMClient()
     embedding_analysis: dict[str, Any] = {}
     uses_literature = request.condition not in {"baseline_with_retrieval", "multi_stage_without_retrieval"}
-    should_rerank = uses_literature
     if not uses_literature:
         papers = []
         retrieval_snapshot_id = None
@@ -104,33 +123,27 @@ async def run_research_pipeline(
         print(f"[pipeline] reusing retrieval snapshot: {retrieval_snapshot_id}", flush=True)
     else:
         print("[pipeline] searching literature sources", flush=True)
-        papers = await search_literature(request.topic, request.max_papers)
-        if should_rerank:
-            papers, rerank_scores = await rerank_papers_by_query(llm, retrieval_query, papers)
-            embedding_analysis["retrieval_reranking"] = rerank_scores
-        else:
-            embedding_analysis["retrieval_mode"] = "raw_source_order"
-        retrieval_snapshot_id = save_retrieval_snapshot(
-            request.topic,
-            request.max_papers,
-            papers,
-            retrieval_query,
-        )
-        print(f"[pipeline] saved retrieval snapshot: {retrieval_snapshot_id}", flush=True)
-    if uses_literature and papers_override is not None and should_rerank:
+        papers, source_status = await retrieve_for_run(request.topic, request.max_papers, "initial_retrieval")
+        embedding_analysis["retrieval_sources"] = source_status
+        retrieval_snapshot_id = None
+    if uses_literature and not fixed_paper_order:
+        embedding_analysis["retrieval_candidates"] = [paper.model_dump(mode="json") for paper in papers]
         papers, rerank_scores = await rerank_papers_by_query(llm, retrieval_query, papers)
         embedding_analysis["retrieval_reranking"] = rerank_scores
-    elif uses_literature and papers_override is not None:
-        embedding_analysis["retrieval_mode"] = "raw_source_order"
+    evidence_notes = await generate_evidence_notes(llm, request.topic, papers)
+    if uses_literature and papers_override is None:
+        if llm.enabled and sum(note.paper_id is not None for note in evidence_notes) < min(request.max_papers, 2):
+            papers, evidence_notes, followup = await supplement_evidence(
+                llm, request.topic, retrieval_query, request.max_papers, papers, evidence_notes,
+            )
+            embedding_analysis["retrieval_followup"] = followup
+        retrieval_snapshot_id = (
+            f"job-{run_id}" if execution else save_retrieval_snapshot(
+                request.topic, request.max_papers, papers, retrieval_query, embedding_analysis
+            )
+        )
     print(f"[pipeline] literature search returned {len(papers)} paper(s)", flush=True)
     literature_themes = [] if not uses_literature else await cluster_literature(llm, papers)
-    paper_dicts = [paper.model_dump() for paper in papers]
-    raw_papers_context = format_papers_context(paper_dicts)
-    evidence_notes = (
-        []
-        if request.condition in {"baseline_with_retrieval", "multi_stage_without_retrieval"}
-        else await generate_evidence_notes(llm, request.topic, raw_papers_context, len(papers))
-    )
     evidence_notes_context = format_evidence_notes(evidence_notes)
     themes_context = format_literature_themes(literature_themes)
     retrieval_context = (
@@ -142,6 +155,11 @@ async def run_research_pipeline(
         else retrieval_context
     )
     context = add_prompt_profile_guidance(context, request.prompt_profile, request.attention_guidance)
+    if uses_literature:
+        context += (
+            "\nLimit factual claims about published work to available evidence. "
+            "Treat gaps outside the retrieved evidence as hypotheses to verify."
+        )
     group_selection = None
     draft_proposal = None
     proposal_critique = None
@@ -188,10 +206,13 @@ async def run_research_pipeline(
             embedding_analysis["group_selection"] = group_selection
             draft_proposal = stage_data["proposal"]
             if not judgement_light:
-                stage_data, proposal_critique = await run_proposal_refinement(llm, request.topic, context, stage_data)
+                stage_data, proposal_critique = await run_proposal_refinement(
+                    llm, request.topic, context, stage_data, evidence_notes_context
+                )
             if should_run_target_revision(request):
-                target_diagnosis = await run_target_revision_diagnosis(llm, request.topic, context, stage_data)
-                stage_data = await run_target_85_revision(llm, request.topic, context, stage_data, target_diagnosis)
+                stage_data = await run_target_85_revision(
+                    llm, request.topic, context, stage_data, evidence_notes_context
+                )
             proposal_logic_graph = await run_logic_graph_check(llm, request.topic, context, stage_data)
             evaluation = await run_evaluation(llm, request.topic, context, stage_data)
         else:
@@ -202,10 +223,13 @@ async def run_research_pipeline(
             if request.condition in {"multi_stage_with_retrieval", "multi_stage_without_retrieval", "main_comparison"}:
                 draft_proposal = stage_data["proposal"]
                 if not judgement_light:
-                    stage_data, proposal_critique = await run_proposal_refinement(llm, request.topic, context, stage_data)
+                    stage_data, proposal_critique = await run_proposal_refinement(
+                        llm, request.topic, context, stage_data, evidence_notes_context
+                    )
                 if should_run_target_revision(request):
-                    target_diagnosis = await run_target_revision_diagnosis(llm, request.topic, context, stage_data)
-                    stage_data = await run_target_85_revision(llm, request.topic, context, stage_data, target_diagnosis)
+                    stage_data = await run_target_85_revision(
+                        llm, request.topic, context, stage_data, evidence_notes_context
+                    )
             if request.condition != "baseline_with_retrieval":
                 proposal_logic_graph = await run_logic_graph_check(llm, request.topic, context, stage_data)
             evaluation = await run_evaluation(llm, request.topic, context, stage_data)
@@ -272,6 +296,13 @@ async def run_research_pipeline(
                     ),
                 )
 
+    claim_evidence = []
+    claim_audit_status = None
+    if uses_literature and llm.enabled and not fallback_reason and stage_data.get("proposal"):
+        audit = await audit_claims(llm, stage_data["proposal"], evidence_notes_context, papers)
+        claim_evidence = audit or []
+        claim_audit_status = "completed" if audit is not None else "unavailable"
+
     metrics = RunMetrics(
         condition=request.condition,
         model=settings.llm_model,
@@ -282,10 +313,15 @@ async def run_research_pipeline(
         prompt_tokens=llm.prompt_tokens or None,
         completion_tokens=llm.completion_tokens or None,
         total_tokens=llm.total_tokens or None,
+        json_valid=all(call.error_type != "JSONDecodeError" for call in llm.calls),
         required_field_completeness=calculate_field_completeness(stage_data, evaluation, baseline),
+        failed_requests=sum(call.error_type is not None for call in llm.calls),
+        retry_count=sum(call.retry_count or 0 for call in llm.calls),
         fallback_reason=fallback_reason,
+        llm_calls=llm.calls,
     )
     result = ResearchResult(
+        run_id=run_id,
         experiment_id=request.experiment_id,
         run_index=request.run_index,
         topic=request.topic,
@@ -295,6 +331,8 @@ async def run_research_pipeline(
         papers=papers,
         literature_themes=literature_themes,
         evidence_notes=evidence_notes,
+        claim_evidence=claim_evidence,
+        claim_audit_status=claim_audit_status,
         summary=stage_data.get("summary"),
         literature_tension_graph=stage_data.get("literature_tension_graph"),
         scholarly_positioning=stage_data.get("scholarly_positioning"),
@@ -328,8 +366,110 @@ async def run_research_pipeline(
         embedding_analysis=embedding_analysis,
         metrics=metrics,
     )
-    run_path = save_run(request.topic, result)
-    print(f"[pipeline] saved run: {run_path}", flush=True)
+    if not execution:
+        run_path = save_run(request.topic, result, run_id=run_id)
+        print(f"[pipeline] saved run: {run_path}", flush=True)
+    return result
+
+
+async def retrieve_for_run(query: str, limit: int, stage: str) -> tuple[list[Paper], dict]:
+    execution = current_execution.get()
+
+    async def retrieve() -> dict:
+        diagnostics: dict = {}
+        papers = await search_literature(query, limit, diagnostics=diagnostics)
+        return {"papers": [paper.model_dump(mode="json") for paper in papers], "sources": diagnostics}
+
+    payload = await execution.step(stage, [query, limit], retrieve) if execution else await retrieve()
+    return [Paper.model_validate(paper) for paper in payload["papers"]], payload["sources"]
+
+
+async def supplement_evidence(
+    llm: LLMClient, topic: str, query: str, limit: int, papers: list[Paper], notes: list[EvidenceNote],
+) -> tuple[list[Paper], list[EvidenceNote], dict]:
+    if not papers or all(paper.source == "Local fallback" for paper in papers):
+        reason = "retrieval_empty_or_unavailable"
+    elif all(paper.evidence_scope == "metadata_only" for paper in papers):
+        reason = "source_abstracts_missing"
+    else:
+        reason = "insufficient_bound_evidence"
+    fallback_query = f"{query[:440]} systematic review empirical evaluation"
+    try:
+        response = await llm.complete_json(
+            SYSTEM_PROMPT,
+            "Write a single literature search query for published studies with empirical findings "
+            "or evaluation baselines for this research topic. Focus on a concrete gap in the "
+            "available titles and abstracts. Return JSON with a single string key query.\n"
+            f"Topic: {topic}\nRetrieved titles: {[paper.title for paper in papers]}",
+            stage="targeted_retrieval_query",
+        )
+        proposed = response.get("query")
+        if isinstance(proposed, str) and 3 <= len(proposed.strip()) <= 500:
+            fallback_query = proposed.strip()
+    except Exception:
+        pass
+    if clean_retrieval_query(fallback_query).casefold() == clean_retrieval_query(query).casefold():
+        fallback_query = f"{query[:440]} systematic review empirical evaluation"
+    retrieved, source_status = await retrieve_for_run(fallback_query, limit, "targeted_retrieval")
+    bound_ids = {note.paper_id for note in notes if note.paper_id}
+    grounded = [paper for index, paper in enumerate(papers, start=1) if f"P{index}" in bound_ids]
+    seen: set[str] = set()
+    candidates: list[Paper] = []
+    for paper in [*grounded, *retrieved, *papers]:
+        if paper.evidence_scope == "abstract":
+            add_unique_paper(candidates, seen, paper)
+    candidates = candidates[:limit]
+    details = {
+        "reason": reason, "query": fallback_query, "candidates": [paper.model_dump(mode="json") for paper in retrieved],
+        "sources": source_status,
+        "resolved": False,
+    }
+    if candidates and candidates != papers:
+        candidate_notes = await generate_evidence_notes(llm, topic, candidates)
+        if sum(note.paper_id is not None for note in candidate_notes) > len(bound_ids):
+            details["resolved"] = True
+            return candidates, candidate_notes, details
+    return papers, notes, details
+
+
+async def audit_claims(
+    llm: LLMClient, proposal: str, evidence_context: str, papers: list[Paper],
+) -> list[ClaimEvidence] | None:
+    try:
+        response = await llm.complete_json(
+            SYSTEM_PROMPT,
+            load_prompt("claim_evidence.txt").format(proposal=proposal, evidence_context=evidence_context),
+            stage="claim_evidence",
+        )
+    except Exception as exc:
+        print(f"[pipeline] claim audit unavailable: {type(exc).__name__}", flush=True)
+        return None
+    items = response.get("claims")
+    if not isinstance(items, list):
+        return None
+    eligible = {
+        f"P{index}": paper for index, paper in enumerate(papers, start=1) if paper.evidence_scope == "abstract"
+    }
+    result: list[ClaimEvidence] = []
+    seen = set()
+    for item in items[:5]:
+        if not isinstance(item, dict):
+            continue
+        claim = str(item.get("claim") or "").strip()
+        if not claim or claim not in proposal or claim in seen:
+            continue
+        seen.add(claim)
+        paper_id = str(item.get("paper_id") or "").strip().upper()
+        paper = eligible.get(paper_id)
+        excerpt = str(item.get("excerpt") or "").strip()
+        start = paper.abstract.find(excerpt) if paper and excerpt else -1
+        if item.get("supported") is True and start >= 0:
+            result.append(ClaimEvidence(
+                claim=claim, status="supported", paper_id=paper_id, excerpt=excerpt,
+                abstract_start=start, abstract_end=start + len(excerpt),
+            ))
+        else:
+            result.append(ClaimEvidence(claim=claim, status="needs_verification"))
     return result
 
 
@@ -1287,50 +1427,29 @@ async def run_proposal_refinement(
     topic: str,
     papers_context: str,
     stage_data: dict[str, str],
-) -> tuple[dict[str, str], dict[str, Any]]:
-    print("[pipeline] LLM stage start: proposal critique", flush=True)
-    critique_template = load_prompt("proposal_critique.txt")
-    critique_data = await llm.complete_json(
-        SYSTEM_PROMPT,
-        critique_template.format(topic=topic, papers_context=papers_context, **stage_data),
+    evidence_context: str,
+) -> tuple[dict[str, str], dict[str, Any] | None]:
+    try:
+        template = load_prompt("proposal_critique.txt")
+        data = await llm.complete_json(
+            SYSTEM_PROMPT,
+            template.format(topic=topic, papers_context=papers_context, **stage_data),
+            stage="proposal_critique",
+        )
+        critique = data.get("critique")
+        if not isinstance(critique, dict):
+            raise ValueError("LLM response missing critique")
+    except Exception as exc:
+        print(f"[pipeline] draft kept after proposal critique failed: {type(exc).__name__}", flush=True)
+        return stage_data, None
+    revised = await apply_proposal_revision(
+        llm, topic, papers_context, stage_data, evidence_context, "proposal_revision", critique=critique
     )
-    critique = critique_data.get("critique")
-    if not isinstance(critique, dict):
-        raise ValueError("LLM response missing critique")
-    print("[pipeline] LLM stage done: proposal critique", flush=True)
-
-    print("[pipeline] LLM stage start: proposal revision", flush=True)
-    revision_template = load_prompt("proposal_revision.txt")
-    revision_data = await llm.complete_json(
-        SYSTEM_PROMPT,
-        revision_template.format(
-            topic=topic,
-            papers_context=papers_context,
-            critique=critique,
-            **stage_data,
-        ),
-    )
-    revised_proposal = revision_data.get("revised_proposal")
-    if not isinstance(revised_proposal, str) or not revised_proposal.strip():
-        raise ValueError("LLM response missing revised_proposal")
-    print("[pipeline] LLM stage done: proposal revision", flush=True)
-    return {**stage_data, "proposal": revised_proposal.strip()}, critique
+    return revised, critique
 
 
 def should_run_target_revision(request: ResearchRequest) -> bool:
     return request.target_revision and request.condition != "baseline_with_retrieval"
-
-
-async def run_target_revision_diagnosis(
-    llm: LLMClient,
-    topic: str,
-    papers_context: str,
-    stage_data: dict[str, str],
-) -> Evaluation:
-    print("[pipeline] LLM stage start: target-85 rubric diagnosis", flush=True)
-    diagnosis = await run_evaluation(llm, topic, papers_context, stage_data)
-    print("[pipeline] LLM stage done: target-85 rubric diagnosis", flush=True)
-    return diagnosis
 
 
 async def run_target_85_revision(
@@ -1338,24 +1457,59 @@ async def run_target_85_revision(
     topic: str,
     papers_context: str,
     stage_data: dict[str, str],
-    target_diagnosis: Evaluation,
+    evidence_context: str,
 ) -> dict[str, str]:
-    print("[pipeline] LLM stage start: target-85 proposal revision", flush=True)
-    template = load_prompt("target_85_revision.txt")
-    revision_data = await llm.complete_json(
-        SYSTEM_PROMPT,
-        template.format(
-            topic=topic,
-            papers_context=papers_context,
-            target_diagnosis=format_target_revision_diagnosis(target_diagnosis),
-            **stage_data,
-        ),
+    try:
+        diagnosis = await run_evaluation(llm, topic, papers_context, stage_data, stage="target_revision_diagnosis")
+    except Exception as exc:
+        print(f"[pipeline] draft kept after target revision diagnosis failed: {type(exc).__name__}", flush=True)
+        return stage_data
+    return await apply_proposal_revision(
+        llm, topic, papers_context, stage_data, evidence_context, "target_85_revision",
+        target_diagnosis=format_target_revision_diagnosis(diagnosis),
     )
-    revised_proposal = revision_data.get("revised_proposal")
-    if not isinstance(revised_proposal, str) or not revised_proposal.strip():
-        raise ValueError("LLM response missing revised_proposal")
-    print("[pipeline] LLM stage done: target-85 proposal revision", flush=True)
-    return {**stage_data, "proposal": revised_proposal.strip()}
+
+
+async def apply_proposal_revision(
+    llm: LLMClient,
+    topic: str,
+    papers_context: str,
+    stage_data: dict[str, str],
+    evidence_context: str,
+    stage: str,
+    **revision_inputs: str | dict[str, Any],
+) -> dict[str, str]:
+    original = stage_data["proposal"]
+    try:
+        template = load_prompt(f"{stage}.txt")
+        data = await llm.complete_json(
+            SYSTEM_PROMPT,
+            template.format(topic=topic, papers_context=papers_context, **stage_data, **revision_inputs),
+            stage=stage,
+        )
+        revised = data.get("revised_proposal")
+        if not isinstance(revised, str) or not revised.strip():
+            raise ValueError("LLM response missing revised_proposal")
+        revised = revised.strip()
+        if revised == original.strip():
+            return stage_data
+
+        review = await llm.complete_json(
+            SYSTEM_PROMPT,
+            load_prompt("revision_verification.txt").format(
+                topic=topic,
+                evidence_context=evidence_context or "No verified abstract excerpts available.",
+                original=original,
+                revised=revised,
+            ),
+            stage=f"{stage}_verification",
+        )
+        if review.get("required_content_preserved") is True and review.get("changed_claims_supported") is True:
+            return {**stage_data, "proposal": revised}
+        print(f"[pipeline] draft kept after {stage} did not pass verification", flush=True)
+    except Exception as exc:
+        print(f"[pipeline] draft kept after {stage} failed: {type(exc).__name__}", flush=True)
+    return stage_data
 
 
 def format_target_revision_diagnosis(evaluation: Evaluation) -> str:
@@ -1435,7 +1589,7 @@ Return valid JSON exactly in this structure:
   "selected_text": "The selected candidate text."
 }}
 """
-    data = await llm.complete_json(SYSTEM_PROMPT, user_prompt)
+    data = await llm.complete_json(SYSTEM_PROMPT, user_prompt, stage=f"{stage_name}_candidate_selection")
     candidates = data.get("candidates")
     selected_text = data.get("selected_text")
     if not isinstance(candidates, list) or not candidates:
@@ -1534,7 +1688,7 @@ async def run_text_stage(
     print(f"[pipeline] LLM stage start: {key}", flush=True)
     template = load_prompt(prompt_name)
     user_prompt = template.format(topic=topic, papers_context=papers_context, **previous_outputs)
-    data = await llm.complete_json(SYSTEM_PROMPT, user_prompt)
+    data = await llm.complete_json(SYSTEM_PROMPT, user_prompt, stage=key)
     value = extract_stage_value(data, key)
     if not value:
         raise ValueError(f"LLM response missing {key}")
@@ -1553,7 +1707,7 @@ async def run_json_stage(
     print(f"[pipeline] LLM stage start: {key}", flush=True)
     template = load_prompt(prompt_name)
     user_prompt = template.format(topic=topic, papers_context=papers_context, **previous_outputs)
-    data = await llm.complete_json(SYSTEM_PROMPT, user_prompt)
+    data = await llm.complete_json(SYSTEM_PROMPT, user_prompt, stage=key)
     value = extract_stage_value(data, key)
     if not value:
         raise ValueError(f"LLM response missing {key}")
@@ -1573,6 +1727,7 @@ async def run_blueprint_stage(
     data = await llm.complete_json(
         SYSTEM_PROMPT,
         template.format(topic=topic, papers_context=papers_context, **previous_outputs),
+        stage="research_problem_blueprint",
     )
     blueprint = data.get("research_problem_blueprint")
     if not isinstance(blueprint, dict) or not blueprint:
@@ -1596,6 +1751,7 @@ async def run_blueprint_compliance_check(
             research_problem_blueprint=format_blueprint(research_problem_blueprint),
             proposal=proposal,
         ),
+        stage="blueprint_compliance_check",
     )
     check = data.get("blueprint_compliance_check")
     if not isinstance(check, dict) or not check:
@@ -1636,35 +1792,53 @@ def extract_stage_value(data: dict[str, Any], key: str) -> str:
 async def generate_evidence_notes(
     llm: LLMClient,
     topic: str,
-    papers_context: str,
-    paper_count: int,
+    papers: list[Paper],
 ) -> list[EvidenceNote]:
-    if not papers_context.strip() or paper_count <= 0:
+    abstracts = {
+        f"P{index}": paper
+        for index, paper in enumerate(papers, start=1)
+        if paper.evidence_scope == "abstract"
+    }
+    if not abstracts:
         return []
     try:
         print("[pipeline] LLM stage start: evidence notes", flush=True)
         template = load_prompt("evidence_notes.txt")
         data = await llm.complete_json(
             SYSTEM_PROMPT,
-            template.format(topic=topic, papers_context=papers_context),
+            template.format(topic=topic, papers_context=format_papers_context(abstracts)),
+            stage="evidence_notes",
         )
         notes_data = data.get("evidence_notes")
         if not isinstance(notes_data, list):
             raise ValueError("LLM response missing evidence_notes")
-        allowed_ids = {f"P{index}" for index in range(1, paper_count + 1)}
         notes: list[EvidenceNote] = []
-        for index, item in enumerate(notes_data[:paper_count], start=1):
+        bound_ids: set[str] = set()
+        for item in notes_data:
             if not isinstance(item, dict):
                 continue
-            paper_id = str(item.get("paper_id") or f"P{index}").strip().upper()
-            if paper_id not in allowed_ids:
-                paper_id = f"P{index}" if f"P{index}" in allowed_ids else ""
-            if not paper_id:
+            paper_id = str(item.get("paper_id") or "").strip().upper()
+            paper = abstracts.get(paper_id)
+            excerpt = str(item.get("source_excerpt") or "").strip()
+            start = paper.abstract.find(excerpt) if paper and excerpt else -1
+            if paper is None or paper_id in bound_ids or start < 0:
+                if paper is None:
+                    reason = "missing_or_ineligible_paper_id"
+                elif paper_id in bound_ids:
+                    reason = "duplicate_paper_id"
+                else:
+                    reason = "excerpt_missing_or_not_in_abstract"
+                print(f"[pipeline] unbound evidence note: paper_id={paper_id[:50]!r} reason={reason}", flush=True)
+                notes.append(EvidenceNote(paper_id=None, title="", unbound_reason=reason))
                 continue
+            bound_ids.add(paper_id)
             notes.append(
                 EvidenceNote(
                     paper_id=paper_id,
-                    title=str(item.get("title") or "").strip(),
+                    title=paper.title,
+                    source_excerpt=excerpt,
+                    abstract_start=start,
+                    abstract_end=start + len(excerpt),
                     problem=str(item.get("problem") or "").strip(),
                     method=str(item.get("method") or "").strip(),
                     evidence=str(item.get("evidence") or "").strip(),
@@ -1680,6 +1854,7 @@ async def generate_evidence_notes(
 
 
 def format_evidence_notes(notes: list[EvidenceNote]) -> str:
+    notes = [note for note in notes if note.paper_id and note.source_excerpt]
     if not notes:
         return ""
     sections = ["Compressed evidence notes for grounding:"]
@@ -1688,6 +1863,7 @@ def format_evidence_notes(notes: list[EvidenceNote]) -> str:
             "\n".join(
                 [
                     f"{note.paper_id}: {note.title or 'Untitled paper'}",
+                    f"Verbatim abstract excerpt: {note.source_excerpt}",
                     f"Problem: {note.problem}",
                     f"Method: {note.method}",
                     f"Evidence: {note.evidence}",
@@ -1780,6 +1956,7 @@ async def run_logic_graph_check(
         data = await llm.complete_json(
             SYSTEM_PROMPT,
             template.format(topic=topic, papers_context=papers_context, **stage_data),
+            stage="proposal_logic_graph",
         )
         graph = data.get("proposal_logic_graph")
         if not isinstance(graph, dict):
@@ -1796,11 +1973,14 @@ async def run_evaluation(
     topic: str,
     papers_context: str,
     stage_data: dict[str, str],
+    *,
+    stage: str = "evaluation",
 ) -> Evaluation:
     print("[pipeline] LLM stage start: evaluation", flush=True)
     data = await llm.complete_json(
         SYSTEM_PROMPT,
         build_evaluation_prompt(topic=topic, papers_context=papers_context, stage_data=stage_data),
+        stage=stage,
     )
     print("[pipeline] LLM stage done: evaluation", flush=True)
     return evaluation_from_rubric_response(data)
@@ -1809,7 +1989,9 @@ async def run_evaluation(
 async def run_baseline(llm: LLMClient, topic: str, papers_context: str) -> BaselineResult:
     print("[pipeline] LLM stage start: baseline", flush=True)
     template = load_prompt("baseline.txt")
-    data = await llm.complete_json(SYSTEM_PROMPT, template.format(topic=topic, papers_context=papers_context))
+    data = await llm.complete_json(
+        SYSTEM_PROMPT, template.format(topic=topic, papers_context=papers_context), stage="baseline"
+    )
     proposal = data.get("proposal")
     print("[pipeline] LLM stage done: baseline", flush=True)
     return BaselineResult(proposal=proposal, evaluation=None)

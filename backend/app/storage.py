@@ -2,7 +2,9 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
+from uuid import uuid4
 
 from pydantic import BaseModel
 
@@ -19,17 +21,24 @@ def read_json(path: Path) -> dict[str, Any] | list[Any] | None:
 
 
 def write_json(path: Path, data: dict[str, Any] | list[Any]) -> None:
+    contents = json.dumps(data, ensure_ascii=False, indent=2)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    with NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as temp:
+        temp_path = Path(temp.name)
+    try:
+        temp_path.write_text(contents, encoding="utf-8")
+        temp_path.replace(path)
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 def cache_path(namespace: str, topic: str, max_results: int) -> Path:
     return CACHE_DIR / namespace / f"{slugify(topic)}-{max_results}.json"
 
 
-def save_run(topic: str, result: BaseModel) -> Path:
+def save_run(topic: str, result: BaseModel, *, run_id: str | None = None) -> Path:
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    path = RUNS_DIR / f"{timestamp}-{slugify(topic)}.json"
+    path = RUNS_DIR / f"{timestamp}-{slugify(topic, 40)}-{run_id or uuid4()}.json"
     write_json(path, result.model_dump(mode="json"))
     return path
 
@@ -39,9 +48,10 @@ def save_retrieval_snapshot(
     max_papers: int,
     papers: list[BaseModel],
     retrieval_query: str | None = None,
+    retrieval_details: dict[str, Any] | None = None,
 ) -> str:
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    snapshot_id = f"{timestamp}-{slugify(topic)}-{max_papers}"
+    snapshot_id = f"{timestamp}-{slugify(topic, 40)}-{max_papers}-{uuid4()}"
     path = SNAPSHOT_DIR / f"{snapshot_id}.json"
     write_json(
         path,
@@ -51,6 +61,7 @@ def save_retrieval_snapshot(
             "retrieval_query": retrieval_query or topic,
             "max_papers": max_papers,
             "retrieved_at": timestamp,
+            **({"retrieval_details": retrieval_details} if retrieval_details is not None else {}),
             "papers": [paper.model_dump(mode="json") for paper in papers],
         },
     )

@@ -12,14 +12,15 @@ import {
   Search,
   Sparkles
 } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
-import { runExperiment, runResearch } from "./api";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { JobRequestError, cancelResearchJob, readResearchJob, readResearchResult, runExperiment, runResearch, submitResearchJob } from "./api";
 import type {
   Evaluation,
   ExperimentCondition,
   ExperimentResult,
   IndependentExperimentCondition,
   Paper,
+  ResearchJob,
   ResearchResult,
   RunMetrics
 } from "./types";
@@ -41,7 +42,7 @@ type Page = "single" | "experiment";
 
 export function App() {
   const [page, setPage] = useState<Page>("single");
-  const [demoMode, setDemoMode] = useState(true);
+  const [demoMode, setDemoMode] = useState(import.meta.env.VITE_RESEARCH_DEPLOYED !== "true");
 
   return (
     <main className="app">
@@ -59,13 +60,13 @@ export function App() {
             <button className={page === "single" ? "active" : ""} type="button" onClick={() => setPage("single")}>
               Single Run
             </button>
-            <button
+            {import.meta.env.VITE_RESEARCH_DEPLOYED !== "true" ? <button
               className={page === "experiment" ? "active" : ""}
               type="button"
               onClick={() => setPage("experiment")}
             >
               Experiment
-            </button>
+            </button> : null}
           </div>
 
           <label className="check-row">
@@ -89,6 +90,47 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [job, setJob] = useState<ResearchJob | null>(null);
+  const [jobId, setJobId] = useState(() => sessionStorage.getItem("research-job"));
+  const [monitorVersion, setMonitorVersion] = useState(0);
+  const submission = useRef<{ payload: string; key: string } | null>(null);
+  const pending = !demoMode && Boolean(jobId) && (!job || job.status === "queued" || job.status === "running");
+
+  useEffect(() => {
+    if (demoMode || !jobId) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll(id: string) {
+      try {
+        const next = await readResearchJob(id, controller.signal);
+        if (controller.signal.aborted) return;
+        if (next.status === "succeeded") {
+          const output = await readResearchResult(id, controller.signal);
+          if (controller.signal.aborted) return;
+          setResult(output);
+        } else if (next.status === "failed") {
+          setError(jobError(next.error));
+        } else if (next.status === "queued" || next.status === "running") {
+          timer = setTimeout(() => void poll(id), 2000);
+        }
+        setJob(next);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : "Unable to check the research task");
+          if (err instanceof JobRequestError && err.status === 404) {
+            sessionStorage.removeItem("research-job");
+            setJobId(null);
+            setJob(null);
+          }
+        }
+      }
+    }
+    void poll(jobId);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [demoMode, jobId, monitorVersion]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,13 +138,44 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
     setLoading(true);
 
     try {
-      const data = await runResearch({ topic: topic.trim(), max_papers: maxPapers, condition }, demoMode);
+      const request = { topic: topic.trim(), max_papers: maxPapers, condition };
+      if (!demoMode) {
+        const payload = JSON.stringify(request);
+        if (!submission.current || submission.current.payload !== payload) {
+          submission.current = { payload, key: crypto.randomUUID() };
+        }
+        const next = await submitResearchJob(request, submission.current.key);
+        submission.current = null;
+        if (next) {
+          sessionStorage.setItem("research-job", next.id);
+          setResult(null);
+          setJob(next);
+          setJobId(next.id);
+          return;
+        }
+      }
+      const data = await runResearch(request, demoMode);
       setResult(data);
     } catch (err) {
       setResult(null);
       setError(err instanceof Error ? err.message : "Unknown frontend integration error");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleCancel() {
+    if (!jobId) return;
+    try {
+      const next = await cancelResearchJob(jobId);
+      setJob(next);
+      if (next.status === "cancelled") {
+        sessionStorage.removeItem("research-job");
+        setJobId(null);
+        setError("");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to cancel the task");
     }
   }
 
@@ -147,8 +220,8 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
           </div>
         </div>
 
-        <button type="submit" disabled={loading || topic.trim().length < 3}>
-          {loading ? <Loader2 className="spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
+        <button type="submit" disabled={loading || pending || topic.trim().length < 3}>
+          {loading || pending ? <Loader2 className="spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
           Generate
         </button>
       </form>
@@ -162,11 +235,32 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
       </div>
 
       {error ? <ErrorMessage message={error} /> : null}
-      {!result && !loading ? <EmptyState /> : null}
+      {pending ? (
+        <div className="samples">
+          <span role="status">{job?.status === "queued" ? "Queued" : "Research task in progress"}</span>
+          <button type="button" onClick={() => void handleCancel()}>Cancel task</button>
+          {error ? <button type="button" onClick={() => {
+            setError("");
+            setMonitorVersion((value) => value + 1);
+          }}>Check again</button> : null}
+        </div>
+      ) : null}
+      {!result && !loading && !pending ? <EmptyState /> : null}
       {loading ? <LoadingState label="Generating results" /> : null}
       {result ? <ResearchResultView result={result} demoMode={demoMode} /> : null}
     </div>
   );
+}
+
+function jobError(code: string | null | undefined): string {
+  switch (code) {
+    case "provider_rate_limited": return "The model provider is rate limiting requests. Try again later.";
+    case "provider_outcome_unknown": return "The model provider did not confirm the last call. It was not automatically repeated.";
+    case "model_budget_exhausted": return "This task reached its model budget.";
+    case "job_timeout": return "This task reached its time limit.";
+    case "model_unavailable": return "The model provider is unavailable.";
+    default: return "This research task could not complete.";
+  }
 }
 
 function ExperimentPage({ demoMode }: { demoMode: boolean }) {
@@ -293,6 +387,18 @@ function ResearchResultView({ result, demoMode }: { result: ResearchResult; demo
       <PaperSection papers={result.papers} />
       {result.literature_themes?.length ? <LiteratureThemesPanel themes={result.literature_themes} /> : null}
       {result.evidence_notes?.length ? <EvidenceNotesPanel notes={result.evidence_notes} /> : null}
+      {result.claim_audit_status === "unavailable" ? <p>Key claims could not be checked against the retrieved evidence.</p> : null}
+      {result.claim_evidence?.length ? (
+        <section className="panel-section">
+          <h3>Key claims and evidence</h3>
+          {result.claim_evidence.map((item) => (
+            <article className="theme-card" key={item.claim}>
+              <p>{item.claim}</p>
+              <p>{item.status === "supported" ? `${item.paper_id}: ${item.excerpt}` : "Needs verification"}</p>
+            </article>
+          ))}
+        </section>
+      ) : null}
       {result.embedding_analysis ? <EmbeddingEvidencePanel analysis={result.embedding_analysis} /> : null}
 
       {stages.length ? (
@@ -664,14 +770,19 @@ function EvidenceNotesPanel({ notes }: { notes: NonNullable<ResearchResult["evid
         <h3>Evidence Notes</h3>
       </div>
       <div className="theme-grid">
-        {notes.map((note) => (
-          <article className="theme-card" key={note.paper_id}>
+        {notes.map((note, index) => note.paper_id ? (
+          <article className="theme-card" key={`${note.paper_id}-${index}`}>
             <h4>{note.paper_id}: {note.title || "Untitled paper"}</h4>
+            {note.source_excerpt ? <p><strong>Abstract excerpt:</strong> {note.source_excerpt}</p> : null}
             {note.problem ? <p><strong>Problem:</strong> {note.problem}</p> : null}
             {note.method ? <p><strong>Method:</strong> {note.method}</p> : null}
             {note.evidence ? <p><strong>Evidence:</strong> {note.evidence}</p> : null}
             {note.limitation ? <p><strong>Limitation:</strong> {note.limitation}</p> : null}
             {note.gap_relevance ? <p><strong>Gap relevance:</strong> {note.gap_relevance}</p> : null}
+          </article>
+        ) : (
+          <article className="theme-card" key={`unbound-${index}`}>
+            <p>This note could not be linked to a source abstract.</p>
           </article>
         ))}
       </div>

@@ -61,7 +61,7 @@ def parse_crossref_results(data: dict[str, object]) -> list[Paper]:
             if name:
                 authors.append(name)
 
-        abstract = clean_abstract(str(item.get("abstract") or "Abstract was not available from Crossref."))
+        abstract = clean_abstract(str(item.get("abstract") or ""))
         published = extract_published_date(item)
         doi = str(item.get("DOI") or "").strip()
         url = str(item.get("URL") or "").strip() or (f"https://doi.org/{doi}" if doi else "https://www.crossref.org/")
@@ -74,6 +74,7 @@ def parse_crossref_results(data: dict[str, object]) -> list[Paper]:
                 published=published,
                 url=url,
                 source="Crossref",
+                doi=doi or None,
             )
         )
 

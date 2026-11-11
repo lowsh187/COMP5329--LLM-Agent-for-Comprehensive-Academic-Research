@@ -6,14 +6,16 @@ Topic:
 Retrieved papers:
 {papers_context}
 
-For each retrieved paper, extract only information useful for identifying research gaps and designing methodology.
+For each supplied abstract, copy its exact paper ID and an exact, contiguous excerpt that supports the note.
+Return at most one note per supplied ID. Omit the note if the abstract provides no relevant evidence.
+Use empty strings for fields the abstract does not support. Treat gap relevance as a possible interpretation.
 
 Return JSON with exactly this structure:
 {{
   "evidence_notes": [
     {{
       "paper_id": "P1",
-      "title": "...",
+      "source_excerpt": "An exact quote from this paper's abstract.",
       "problem": "The problem or research area addressed by this paper.",
       "method": "The method, system, dataset, or study design used.",
       "evidence": "Key finding or evidence relevant to the user's topic.",

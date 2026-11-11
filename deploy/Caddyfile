@@ -1,0 +1,28 @@
+{$RESEARCH_DOMAIN} {
+	basic_auth {
+		{$RESEARCH_USERNAME} {$RESEARCH_PASSWORD_HASH}
+	}
+
+	@research path /api/research/jobs /api/research/jobs/*
+	handle @research {
+		request_body {
+			max_size 32KB
+		}
+		header Cache-Control "no-store"
+		reverse_proxy api:8000 {
+			header_up X-Research-User {http.auth.user.id}
+			header_up X-Research-Proxy-Token {$RESEARCH_PROXY_TOKEN}
+			header_up -Authorization
+		}
+	}
+
+	handle /api/* {
+		respond 404
+	}
+
+	handle {
+		root * /srv/site
+		try_files {path} /index.html
+		file_server
+	}
+}
