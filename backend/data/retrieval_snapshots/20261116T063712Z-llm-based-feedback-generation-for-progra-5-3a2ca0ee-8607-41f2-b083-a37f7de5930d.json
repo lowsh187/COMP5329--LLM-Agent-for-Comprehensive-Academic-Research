@@ -1,0 +1,349 @@
+{
+  "snapshot_id": "20261116T063712Z-llm-based-feedback-generation-for-progra-5-3a2ca0ee-8607-41f2-b083-a37f7de5930d",
+  "topic": "LLM-based feedback generation for programming education",
+  "retrieval_query": "LLM-based feedback generation for programming education",
+  "max_papers": 5,
+  "retrieved_at": "20261116T063712Z",
+  "retrieval_details": {
+    "retrieval_sources": {
+      "origin": "cache",
+      "sources": {
+        "arXiv": {
+          "status": "not_queried",
+          "selected": 2
+        },
+        "Semantic Scholar": {
+          "status": "not_queried",
+          "selected": 2
+        },
+        "Crossref": {
+          "status": "not_queried",
+          "selected": 1
+        }
+      }
+    },
+    "retrieval_candidates": [
+      {
+        "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+        "authors": [
+          "Lynn Cominsky",
+          "Kevin McLin",
+          "Aurore Simonnet",
+          "the Fermi Education",
+          "Public Outreach Team"
+        ],
+        "abstract": "During the past twelve years, NASA's Fermi Gamma-ray Space Telescope has supported a wide range of Education and Public Outreach (E/PO) activities, targeting K-14 students and the general public. The purpose of the Fermi E/PO program is to increase student and public understanding of the science of the high-energy Universe, through inspiring, engaging and educational activities linked to the mission's science objectives. The E/PO program has additional more general goals, including increasing the diversity of students in the Science, Technology, Engineering and Mathematics (STEM) pipeline, and increasing public awareness and understanding of Fermi science and technology. Fermi's multi-faceted E/PO program includes elements in each major outcome category: Higher Education; Elementary and Secondary Education; Informal Education and Public Outreach.",
+        "published": "2013-02-28",
+        "url": "http://arxiv.org/abs/1303.0042v1",
+        "source": "arXiv",
+        "doi": null,
+        "arxiv_id": "1303.0042",
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "Cinema, Fermi Problems, & General Education",
+        "authors": [
+          "C. J. Efthimiou",
+          "R. Llewellyn"
+        ],
+        "abstract": "During the past several years the authors have developed a new approach to the teaching of Physical Science, a general education course typically found in the curricula of nearly every college and university. This approach, called `Physics in Films', uses scenes from popular movies to illustrate physical principles and has excited student interest and improved student performance. The analyses of many of the scenes in `Physics in Films' are a direct application of Fermi calculations -- estimates and approximations designed to make solutions of complex and seemingly intractable problems understandable to the student non-specialist. The intent of this paper is to provide instructors with examples they can use to develop skill in recognizing Fermi problems and making Fermi calculations in their own courses.",
+        "published": "2006-08-05",
+        "url": "http://arxiv.org/abs/physics/0608058v2",
+        "source": "arXiv",
+        "doi": null,
+        "arxiv_id": "physics/0608058",
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "authors": [
+          "Marios Chrysopoulos",
+          "Lefteris Moussiades"
+        ],
+        "abstract": "The integration of Large Language Models (LLMs) into education offers new opportunities for enhancing programming instruction, especially at the high school level. This paper introduces PythonTutor, an intelligent tutoring system that supports novice learners through scaffolded, AI-generated feedback. Powered by ChatGPT 4.0 Mini, PythonTutor provides step-by-step hints tailored to student submissions, promoting independent problem-solving and limiting overreliance on AI. The platform unifies instructional content, personalized tutoring, and teacher oversight in a web-based environment. A pilot study with 18 students and three teachers compared PythonTutor-supported instruction to traditional methods. Results showed significantly greater learning gains with PythonTutor, supported by high accuracy and precision in AI feedback. Student and teacher feedback confirmed the system’s usability, educational value, and classroom potential. PythonTutor emerges as a scalable, cost-effective solution for personalized programming education aligned with best practices",
+        "published": "2025-09-27",
+        "url": "https://www.semanticscholar.org/paper/2de83feb7e36de97eafc052c663366c50074b9dd",
+        "source": "Semantic Scholar",
+        "doi": null,
+        "arxiv_id": null,
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "WIP: A Pedagogical Prompt Engineering Framework for LLM-Based Feedback in Higher Education (PPE-LLM)",
+        "authors": [
+          "Eyman A. Alyahyan",
+          "Mireilla Bikanga Ada",
+          "Jake Lever"
+        ],
+        "abstract": "This Work-in-Progress (WIP) paper introduces PPE-LLM, a structured framework for prompt engineering that enables LLM -generated feedback to be pedagogically meaningful and tailored to novice programming students in introductory pro-gramming education. Although large language models (LLMs) show promise for feedback generation, existing research lacks a structured methodology that integrates pedagogical principles, student needs, best-practice prompting, and technical consid-erations. PPE- LLM addresses this gap by providing a theory-driven framework that supports the systematic design of prompts to generate formative feedback, enhancing learning tailored to students' learning levels and needs. This paper presents the key components of the framework, along with a practical example prompt. It also analyses the alignment of recent CER studies with the PPE- LLM components. The results indicate that studies with limited alignment often produced inconsistent or lower-quality feedback, whereas more substantial alignment was found to be pedagogically effective in AI-generated feedback. Future work includes expert validation and student evaluation in real-world settings.",
+        "published": "2025-11-02",
+        "url": "https://www.semanticscholar.org/paper/650f9a193a59022c01f23275ac0c0566543aab64",
+        "source": "Semantic Scholar",
+        "doi": null,
+        "arxiv_id": null,
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "authors": [
+          "Marios Chrysopoulos",
+          "Lefteris Moussiades"
+        ],
+        "abstract": "Abstract was not available from Crossref.",
+        "published": "2025-9-27",
+        "url": "https://doi.org/10.1109/waie67422.2025.11381301",
+        "source": "Crossref",
+        "doi": "10.1109/waie67422.2025.11381301",
+        "arxiv_id": null,
+        "evidence_scope": "metadata_only"
+      }
+    ],
+    "retrieval_reranking": [
+      {
+        "original_index": 4,
+        "title": "WIP: A Pedagogical Prompt Engineering Framework for LLM-Based Feedback in Higher Education (PPE-LLM)",
+        "similarity": 0.7041
+      },
+      {
+        "original_index": 5,
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "similarity": 0.703
+      },
+      {
+        "original_index": 3,
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "similarity": 0.6031
+      },
+      {
+        "original_index": 2,
+        "title": "Cinema, Fermi Problems, & General Education",
+        "similarity": 0.2836
+      },
+      {
+        "original_index": 1,
+        "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+        "similarity": 0.2629
+      }
+    ],
+    "retrieval_followup": {
+      "reason": "insufficient_bound_evidence",
+      "query": "LLM-based feedback generation programming education empirical findings evaluation baselines",
+      "candidates": [
+        {
+          "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+          "authors": [
+            "Lynn Cominsky",
+            "Kevin McLin",
+            "Aurore Simonnet",
+            "the Fermi Education",
+            "Public Outreach Team"
+          ],
+          "abstract": "During the past twelve years, NASA's Fermi Gamma-ray Space Telescope has supported a wide range of Education and Public Outreach (E/PO) activities, targeting K-14 students and the general public. The purpose of the Fermi E/PO program is to increase student and public understanding of the science of the high-energy Universe, through inspiring, engaging and educational activities linked to the mission's science objectives. The E/PO program has additional more general goals, including increasing the diversity of students in the Science, Technology, Engineering and Mathematics (STEM) pipeline, and increasing public awareness and understanding of Fermi science and technology. Fermi's multi-faceted E/PO program includes elements in each major outcome category: Higher Education; Elementary and Secondary Education; Informal Education and Public Outreach.",
+          "published": "2013-02-28",
+          "url": "http://arxiv.org/abs/1303.0042v1",
+          "source": "arXiv",
+          "doi": null,
+          "arxiv_id": "1303.0042",
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "Cinema, Fermi Problems, & General Education",
+          "authors": [
+            "C. J. Efthimiou",
+            "R. Llewellyn"
+          ],
+          "abstract": "During the past several years the authors have developed a new approach to the teaching of Physical Science, a general education course typically found in the curricula of nearly every college and university. This approach, called `Physics in Films', uses scenes from popular movies to illustrate physical principles and has excited student interest and improved student performance. The analyses of many of the scenes in `Physics in Films' are a direct application of Fermi calculations -- estimates and approximations designed to make solutions of complex and seemingly intractable problems understandable to the student non-specialist. The intent of this paper is to provide instructors with examples they can use to develop skill in recognizing Fermi problems and making Fermi calculations in their own courses.",
+          "published": "2006-08-05",
+          "url": "http://arxiv.org/abs/physics/0608058v2",
+          "source": "arXiv",
+          "doi": null,
+          "arxiv_id": "physics/0608058",
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "Partnering with AI: A Pedagogical Feedback System for LLM Integration into Programming Education",
+          "authors": [
+            "Niklas Scholz",
+            "M. Nguyen",
+            "A. Singla",
+            "Tomohiro Nagashima"
+          ],
+          "abstract": "Feedback is one of the most crucial components to facilitate effective learning. With the rise of large language models (LLMs) in recent years, research in programming education has increasingly focused on automated feedback generation to help teachers provide timely support to every student. However, prior studies often overlook key pedagogical principles, such as mastery and progress adaptation, that shape effective feedback strategies. This paper introduces a novel pedagogical framework for LLM-driven feedback generation derived from established feedback models and local insights from secondary school teachers. To evaluate this framework, we implemented a web-based application for Python programming with LLM-based feedback that follows the framework and conducted a mixed-method evaluation with eight secondary-school computer science teachers. Our findings suggest that teachers consider that, when aligned with the framework, LLMs can effectively support students and even outperform human teachers in certain scenarios through instant and precise feedback. However, we also found several limitations, such as its inability to adapt feedback to dynamic classroom contexts. Such a limitation highlights the need to complement LLM-generated feedback with human expertise to ensure effective student learning. This work demonstrates an effective way to use LLMs for feedback while adhering to pedagogical standards and highlights important considerations for future systems.",
+          "published": "2025-07-01",
+          "url": "https://www.semanticscholar.org/paper/4383e8be822a3fde3eca5604a9f613e110f92b49",
+          "source": "Semantic Scholar",
+          "doi": "10.1007/978-3-032-03873-9_31",
+          "arxiv_id": "2507.00406",
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "An LLM-Based Guided Programming Assistance System for Code Quality Feedback and Formative Assessment",
+          "authors": [
+            "Guoyang Liu"
+          ],
+          "abstract": "Recent advancements in Large Language Models (LLMs) hold significant promise for reshaping programming education. However, critical instructional challenges such as high failure and dropout rates, insufficient feedback, and inadequate support for students’ independent analytical thinking remain prevalent. Addressing these gaps, this study introduces the Guided Programming and Analysis System (GPAS), an innovative educational approach leveraging LLM-based technology to enhance programming instruction. GPAS is designed to support autonomous learning processes by integrating multi-turn interactive thought guidance, code polishing, semantic annotation generation, and structured scoring mechanisms across multiple programming languages. Experimental results demonstrate significant effects were observed in correlation analysis with expert evaluations (r=0.668, p=6.84×10−12) and paired-sample tests on code and report-level improvements (effect sizes Cohen’s d=0.92 and 1.56, respectively, p=3.56×10−6 and p=1.64×10−10). Additionally, findings revealed that the GPAS platform significantly improved code quality, particularly benefiting lower-achieving students, and effectively captured nuanced improvements in readability, structure, and boundary handling. Moreover, GPAS emphasizes the supportive role of educators, enabling them to focus more effectively on higher-order teaching tasks while the platform handles routine instructional feedback. Collectively, these results suggest that GPAS provides a promising framework for supporting learner-centered programming education and independent problem-solving processes.",
+          "published": "2026-06-29",
+          "url": "https://www.semanticscholar.org/paper/131799f177dd9de6514b3b4b1985f9d6fb441a44",
+          "source": "Semantic Scholar",
+          "doi": "10.3390/app16136455",
+          "arxiv_id": null,
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "LLM-Based Rubric Grading for Programming Assignments: An Empirical Study",
+          "authors": [
+            "Alfonso Piscitelli",
+            "Mattia De Rosa",
+            "Vittorio Fuccella",
+            "Gennaro Costagliola"
+          ],
+          "abstract": "",
+          "published": "2026",
+          "url": "https://doi.org/10.5220/0015049400004021",
+          "source": "Crossref",
+          "doi": "10.5220/0015049400004021",
+          "arxiv_id": null,
+          "evidence_scope": "metadata_only"
+        }
+      ],
+      "sources": {
+        "origin": "external",
+        "sources": {
+          "arXiv": {
+            "status": "returned",
+            "returned": 3
+          },
+          "Semantic Scholar": {
+            "status": "returned",
+            "returned": 4
+          },
+          "Crossref": {
+            "status": "returned",
+            "returned": 3
+          }
+        }
+      },
+      "resolved": true
+    },
+    "gap_validation": {
+      "label": "research gap",
+      "top_papers": [
+        {
+          "paper_index": 4,
+          "title": "Partnering with AI: A Pedagogical Feedback System for LLM Integration into Programming Education",
+          "similarity": 0.8257
+        },
+        {
+          "paper_index": 1,
+          "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+          "similarity": 0.7125
+        },
+        {
+          "paper_index": 5,
+          "title": "An LLM-Based Guided Programming Assistance System for Code Quality Feedback and Formative Assessment",
+          "similarity": 0.6992
+        }
+      ],
+      "max_similarity": 0.8257,
+      "mean_similarity": 0.5597
+    },
+    "methodology_citation_support": {
+      "label": "methodology",
+      "top_papers": [
+        {
+          "paper_index": 4,
+          "title": "Partnering with AI: A Pedagogical Feedback System for LLM Integration into Programming Education",
+          "similarity": 0.7007
+        },
+        {
+          "paper_index": 1,
+          "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+          "similarity": 0.6939
+        },
+        {
+          "paper_index": 5,
+          "title": "An LLM-Based Guided Programming Assistance System for Code Quality Feedback and Formative Assessment",
+          "similarity": 0.6657
+        }
+      ],
+      "max_similarity": 0.7007,
+      "mean_similarity": 0.527
+    }
+  },
+  "papers": [
+    {
+      "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+      "authors": [
+        "Marios Chrysopoulos",
+        "Lefteris Moussiades"
+      ],
+      "abstract": "The integration of Large Language Models (LLMs) into education offers new opportunities for enhancing programming instruction, especially at the high school level. This paper introduces PythonTutor, an intelligent tutoring system that supports novice learners through scaffolded, AI-generated feedback. Powered by ChatGPT 4.0 Mini, PythonTutor provides step-by-step hints tailored to student submissions, promoting independent problem-solving and limiting overreliance on AI. The platform unifies instructional content, personalized tutoring, and teacher oversight in a web-based environment. A pilot study with 18 students and three teachers compared PythonTutor-supported instruction to traditional methods. Results showed significantly greater learning gains with PythonTutor, supported by high accuracy and precision in AI feedback. Student and teacher feedback confirmed the system’s usability, educational value, and classroom potential. PythonTutor emerges as a scalable, cost-effective solution for personalized programming education aligned with best practices",
+      "published": "2025-09-27",
+      "url": "https://www.semanticscholar.org/paper/2de83feb7e36de97eafc052c663366c50074b9dd",
+      "source": "Semantic Scholar",
+      "doi": null,
+      "arxiv_id": null,
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+      "authors": [
+        "Lynn Cominsky",
+        "Kevin McLin",
+        "Aurore Simonnet",
+        "the Fermi Education",
+        "Public Outreach Team"
+      ],
+      "abstract": "During the past twelve years, NASA's Fermi Gamma-ray Space Telescope has supported a wide range of Education and Public Outreach (E/PO) activities, targeting K-14 students and the general public. The purpose of the Fermi E/PO program is to increase student and public understanding of the science of the high-energy Universe, through inspiring, engaging and educational activities linked to the mission's science objectives. The E/PO program has additional more general goals, including increasing the diversity of students in the Science, Technology, Engineering and Mathematics (STEM) pipeline, and increasing public awareness and understanding of Fermi science and technology. Fermi's multi-faceted E/PO program includes elements in each major outcome category: Higher Education; Elementary and Secondary Education; Informal Education and Public Outreach.",
+      "published": "2013-02-28",
+      "url": "http://arxiv.org/abs/1303.0042v1",
+      "source": "arXiv",
+      "doi": null,
+      "arxiv_id": "1303.0042",
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "Cinema, Fermi Problems, & General Education",
+      "authors": [
+        "C. J. Efthimiou",
+        "R. Llewellyn"
+      ],
+      "abstract": "During the past several years the authors have developed a new approach to the teaching of Physical Science, a general education course typically found in the curricula of nearly every college and university. This approach, called `Physics in Films', uses scenes from popular movies to illustrate physical principles and has excited student interest and improved student performance. The analyses of many of the scenes in `Physics in Films' are a direct application of Fermi calculations -- estimates and approximations designed to make solutions of complex and seemingly intractable problems understandable to the student non-specialist. The intent of this paper is to provide instructors with examples they can use to develop skill in recognizing Fermi problems and making Fermi calculations in their own courses.",
+      "published": "2006-08-05",
+      "url": "http://arxiv.org/abs/physics/0608058v2",
+      "source": "arXiv",
+      "doi": null,
+      "arxiv_id": "physics/0608058",
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "Partnering with AI: A Pedagogical Feedback System for LLM Integration into Programming Education",
+      "authors": [
+        "Niklas Scholz",
+        "M. Nguyen",
+        "A. Singla",
+        "Tomohiro Nagashima"
+      ],
+      "abstract": "Feedback is one of the most crucial components to facilitate effective learning. With the rise of large language models (LLMs) in recent years, research in programming education has increasingly focused on automated feedback generation to help teachers provide timely support to every student. However, prior studies often overlook key pedagogical principles, such as mastery and progress adaptation, that shape effective feedback strategies. This paper introduces a novel pedagogical framework for LLM-driven feedback generation derived from established feedback models and local insights from secondary school teachers. To evaluate this framework, we implemented a web-based application for Python programming with LLM-based feedback that follows the framework and conducted a mixed-method evaluation with eight secondary-school computer science teachers. Our findings suggest that teachers consider that, when aligned with the framework, LLMs can effectively support students and even outperform human teachers in certain scenarios through instant and precise feedback. However, we also found several limitations, such as its inability to adapt feedback to dynamic classroom contexts. Such a limitation highlights the need to complement LLM-generated feedback with human expertise to ensure effective student learning. This work demonstrates an effective way to use LLMs for feedback while adhering to pedagogical standards and highlights important considerations for future systems.",
+      "published": "2025-07-01",
+      "url": "https://www.semanticscholar.org/paper/4383e8be822a3fde3eca5604a9f613e110f92b49",
+      "source": "Semantic Scholar",
+      "doi": "10.1007/978-3-032-03873-9_31",
+      "arxiv_id": "2507.00406",
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "An LLM-Based Guided Programming Assistance System for Code Quality Feedback and Formative Assessment",
+      "authors": [
+        "Guoyang Liu"
+      ],
+      "abstract": "Recent advancements in Large Language Models (LLMs) hold significant promise for reshaping programming education. However, critical instructional challenges such as high failure and dropout rates, insufficient feedback, and inadequate support for students’ independent analytical thinking remain prevalent. Addressing these gaps, this study introduces the Guided Programming and Analysis System (GPAS), an innovative educational approach leveraging LLM-based technology to enhance programming instruction. GPAS is designed to support autonomous learning processes by integrating multi-turn interactive thought guidance, code polishing, semantic annotation generation, and structured scoring mechanisms across multiple programming languages. Experimental results demonstrate significant effects were observed in correlation analysis with expert evaluations (r=0.668, p=6.84×10−12) and paired-sample tests on code and report-level improvements (effect sizes Cohen’s d=0.92 and 1.56, respectively, p=3.56×10−6 and p=1.64×10−10). Additionally, findings revealed that the GPAS platform significantly improved code quality, particularly benefiting lower-achieving students, and effectively captured nuanced improvements in readability, structure, and boundary handling. Moreover, GPAS emphasizes the supportive role of educators, enabling them to focus more effectively on higher-order teaching tasks while the platform handles routine instructional feedback. Collectively, these results suggest that GPAS provides a promising framework for supporting learner-centered programming education and independent problem-solving processes.",
+      "published": "2026-06-29",
+      "url": "https://www.semanticscholar.org/paper/131799f177dd9de6514b3b4b1985f9d6fb441a44",
+      "source": "Semantic Scholar",
+      "doi": "10.3390/app16136455",
+      "arxiv_id": null,
+      "evidence_scope": "abstract"
+    }
+  ]
+}

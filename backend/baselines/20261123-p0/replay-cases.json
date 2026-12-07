@@ -1,0 +1,19 @@
+{
+  "schema": "research-agent-replay-cases-v1",
+  "network_policy": "offline_by_default",
+  "paid_model_calls": false,
+  "fixed_evidence_cases": [
+    {"id": "offensive-vs-defensive", "fixture": "backend/tests/fixtures/expansion-cybersecurity.json", "risk": "lexical overlap masks direction mismatch"},
+    {"id": "conflicting-feedback", "fixture": "backend/tests/fixtures/conflicting-feedback-5.json", "risk": "conflicting evidence"},
+    {"id": "dataset-attribution", "synthetic": true, "risk": "P9 supports 2017 but not 2018"},
+    {"id": "absence-unknown", "synthetic": true, "risk": "missing abstract mention is treated as absence"},
+    {"id": "review-width-error", "synthetic": true, "risk": "review claims +/-3 is narrower than +/-2"},
+    {"id": "noninferiority-rule", "synthetic": true, "risk": "ordinary difference test used for noninferiority"},
+    {"id": "truncated-reading", "synthetic": true, "risk": "read response omits requested sources without continuation"},
+    {"id": "missing-abstract", "snapshot": "20260522T025422Z-atom-physics-5", "risk": "missing abstracts"},
+    {"id": "no-downloadable-body", "synthetic": true, "risk": "full text unavailable"},
+    {"id": "resource-unknown", "synthetic": true, "risk": "compute/data constraints unavailable"}
+  ],
+  "end_to_end_cases": [],
+  "note": "End-to-end cases remain empty until external retrieval and model budget are explicitly approved."
+}

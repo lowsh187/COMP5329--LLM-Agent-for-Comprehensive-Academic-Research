@@ -1,0 +1,497 @@
+{
+  "run_id": "267a99da-8135-4573-9070-0fcbe223c78c",
+  "experiment_id": null,
+  "run_index": null,
+  "topic": "the application of AI in atom physics",
+  "condition": "multi_stage_with_retrieval",
+  "retrieval_query": "the application of AI in atom physics",
+  "retrieval_snapshot_id": "20261116T063428Z-the-application-of-ai-in-atom-physics-5-a1beb05a-8590-4660-86d6-d0ac1e646d34",
+  "papers": [
+    {
+      "title": "Phase space theory for atom—atom collisions: Application to the reaction Na+ + K → Na + K+",
+      "authors": [
+        "Walter J. Chesnavich",
+        "Michael T. Bowers"
+      ],
+      "abstract": "",
+      "published": "1976-4",
+      "url": "https://doi.org/10.1016/0009-2614(76)80073-5",
+      "source": "Crossref",
+      "doi": "10.1016/0009-2614(76)80073-5",
+      "arxiv_id": null,
+      "evidence_scope": "metadata_only"
+    },
+    {
+      "title": "Polarimetric Light-Pulse Atom Interferometer: Two-Level Scheme",
+      "authors": [
+        "A. Zh. Muradyan"
+      ],
+      "abstract": "A new type of atomic interferometer is proposed, in which the traditional method of measuring the state of an atom is replaced by the technique of polarization spectroscopy using the working substance of a clot of condensate of two-level atoms. As a result, the atomic interferometer is freed from needing the above-mentioned multiple repetitions, while maintaining high sensitivity. The Kapitza-Dirac resonance diffraction is used to split the translational motion of the atom. Numerical computations to determine the rotated component of the probing field show that the ratio of the out-put signal to the input signal under normal conditions in a specialized laser physics laboratory using a clot of atomic condensate of alkali metals with a concentration of 10 in 11 power per cm cube and linear dimensions of the order of 1 micrometer as the working substance reaches quite respectable values.",
+      "published": "2025-06-20",
+      "url": "http://arxiv.org/abs/2506.16885v1",
+      "source": "arXiv",
+      "doi": null,
+      "arxiv_id": "2506.16885",
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "Standing-wave modification of Regge trajectories and its application to atom-atom and ion-atom scattering at thermal energies",
+      "authors": [
+        "Smio Tani",
+        "Mitio Inokuti"
+      ],
+      "abstract": "We consider the global behavior of the phase shift δ(k, l) as a function of linear momentum k and angular momentum l. The loci of points at which δ(k, l) = π/2 (mod. π) represent essential features of an interaction potential. In a series of examples, we illustrate close relations of these loci to (1) the strength of the interaction potential, (2) the presence of glory undulation in the total cross section, (3) the orbiting effect due to penetration through the centrifugal barrier at low energies, and (4) the domain in which semiclassical approximations are valid. On certain theoretical grounds, one may consider this new method to be a standing-wave modification of the direct-channel Regge trajectory approach. An application to the He–Li+ scattering is also presented.",
+      "published": "1974-12-1",
+      "url": "https://doi.org/10.1063/1.1681759",
+      "source": "Crossref",
+      "doi": "10.1063/1.1681759",
+      "arxiv_id": null,
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "Physics Briefing Book",
+      "authors": [
+        "European Strategy for Particle Physics Preparatory Group"
+      ],
+      "abstract": "The European Particle Physics Strategy Update (EPPSU) process takes a bottom-up approach, whereby the community is first invited to submit proposals (also called inputs) for projects that it would like to see realised in the near-term, mid-term and longer-term future. National inputs as well as inputs from National Laboratories are also an important element of the process. All these inputs are then reviewed by the Physics Preparatory Group (PPG), whose role is to organize a Symposium around the submitted ideas and to prepare a community discussion on the importance and merits of the various proposals. The results of these discussions are then concisely summarised in this Briefing Book, prepared by the Conveners, assisted by Scientific Secretaries, and with further contributions provided by the Contributors listed on the title page. This constitutes the basis for the considerations of the European Strategy Group (ESG), consisting of scientific delegates from CERN Member States, Associate Member States, directors of major European laboratories, representatives of various European organizations as well as invitees from outside the European Community. The ESG has the mission to formulate the European Strategy Update for the consideration and approval of the CERN Council.",
+      "published": "2019-10-25",
+      "url": "http://arxiv.org/abs/1910.11775v2",
+      "source": "arXiv",
+      "doi": null,
+      "arxiv_id": "1910.11775",
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "Faith in AI can narrow the futures individuals consider",
+      "authors": [
+        "Aoi Naito",
+        "Hirokazu Shirado"
+      ],
+      "abstract": "Artificial intelligence (AI) predictions are increasingly used to inform human decisions. Here, using a behavioral implementation of the classic Newcomb's paradox in 1,305 participants, we show that AI predictions can also shape the reasoning people use to make a decision. In this paradigm, perceived predictive authority can alter how people reason about their future actions, leading them to forgo a guaranteed reward. Over 40% of participants treated AI as such a predictive authority about their own behavior, significantly increasing the odds of forgoing the guaranteed reward by a factor of 3.39 (95% CI: 2.45-4.70) and reducing earnings by 10.7-42.9%. The effect appeared across AI presentations and decision contexts and remained detectable even when predictions repeatedly failed. When people perceive AI as capable of predicting their personal behavior, the mere presence of AI predictions may shape their decision-making, narrowing the futures they consider.",
+      "published": "2026-03-30",
+      "url": "http://arxiv.org/abs/2603.28944v2",
+      "source": "arXiv",
+      "doi": null,
+      "arxiv_id": "2603.28944",
+      "evidence_scope": "abstract"
+    }
+  ],
+  "literature_themes": [
+    {
+      "theme": "And Thermal Modification Trajectories",
+      "paper_indices": [
+        2,
+        4,
+        3
+      ],
+      "summary": "This cluster contains related work represented by: Polarimetric Light-Pulse Atom Interferometer: Two-Level Scheme; Physics Briefing Book; Standing-wave modification of Regge trajectories and its application to atom-atom and ion-atom scattering at thermal energies.",
+      "limitations": "Cluster-level limitations require manual review or a successful LLM summary.",
+      "gap_relevance": "This cluster provides related evidence for identifying literature-grounded gaps."
+    },
+    {
+      "theme": "Narrow Faith The Can",
+      "paper_indices": [
+        5
+      ],
+      "summary": "This cluster contains related work represented by: Faith in AI can narrow the futures individuals consider.",
+      "limitations": "Cluster-level limitations require manual review or a successful LLM summary.",
+      "gap_relevance": "This cluster provides related evidence for identifying literature-grounded gaps."
+    }
+  ],
+  "evidence_notes": [],
+  "claim_evidence": [],
+  "claim_audit_status": null,
+  "summary": "Existing literature related to the application of AI in atom physics suggests active interest in applying LLMs to support academic or educational workflows, but reported outcomes depend on task design, evaluation criteria, and quality of retrieved evidence.",
+  "literature_tension_graph": "Fallback tension graph: the literature often treats staged reasoning, retrieval grounding, and proposal quality as separately useful, but it remains unresolved whether staged reasoning improves research-depth judgments rather than only making outputs more complete or fluent.",
+  "scholarly_positioning": "Prior work often demonstrates task-specific LLM assistance, but less often compares how staged research reasoning changes proposal quality under controlled evaluation.",
+  "domain_router": "Fallback routing classifies the project as an LLM-agent evaluation and academic workflow prototype, so the appropriate method is a controlled comparison between generation conditions rather than a clinical intervention design.",
+  "research_scope": "The fallback scope is a controlled evaluation of an academic research agent for one user-provided topic, comparing a raw single-prompt baseline with structured multi-stage generation using the same retrieved-paper set and the same PhD-level rubric.",
+  "concept_definition": "The core concepts are proposal quality, literature grounding, staged reasoning, and baseline comparison; each should be measured through rubric scores, citation use, completeness, and condition-level outputs.",
+  "technical_feasibility": "The fallback design only requires retrieved metadata, saved run logs, LLM generation, and rubric scoring; it does not require hidden-state access, human-subject trials, or GPU-heavy model training.",
+  "gap": "A key gap is the limited comparison between direct single-prompt generation and a structured, literature-augmented multi-stage workflow.",
+  "question": "How can a literature-augmented multi-stage LLM workflow improve the clarity, feasibility, and literature alignment of research proposals about the application of AI in atom physics?",
+  "research_problem_validity_check": "The fallback problem is feasible and testable, but its PhD-level value depends on framing the work as a study of how staged reasoning changes research-depth judgments rather than as another proposal generator.",
+  "research_problem_blueprint": {
+    "single_sentence_thesis": "A compact staged LLM workflow should be tested as a research-problem formation aid, not just a proposal-writing aid.",
+    "core_gap": "It is unclear whether staged LLM reasoning improves research-depth judgments beyond surface completeness.",
+    "literature_tension": "Prior work values retrieval and staged prompting separately, but their effect on PhD-level proposal quality is unresolved.",
+    "phd_level_contribution": "A controlled evaluation of which reasoning stages improve genuine research-problem formation.",
+    "falsifiable_hypothesis": "A compact staged workflow will improve rubric-rated research depth over a direct baseline.",
+    "mechanism": "Structured intermediate constraints reduce generic gap framing and force alignment among gap, hypothesis, method, and contribution.",
+    "strongest_baseline": "A direct single-prompt baseline using the same topic and evaluator.",
+    "negative_result_meaning": "A null result would suggest staged decomposition improves readability more than research insight.",
+    "score_limiting_risk": "The work may look like workflow engineering rather than a contribution to research-reasoning evaluation.",
+    "minimum_evidence_required": [
+      "Controlled condition comparison",
+      "Rubric evidence for research-depth gains"
+    ],
+    "proposal_must_include": [
+      "A falsifiable comparison",
+      "Explicit boundaries on claims"
+    ],
+    "proposal_must_avoid": [
+      "Overclaiming autonomous research ability",
+      "Treating polished writing as research insight"
+    ]
+  },
+  "blueprint_compliance_check": {
+    "complies": true,
+    "missing_blueprint_element": "none",
+    "score_limiting_risk_status": "Fallback proposal should avoid overclaiming autonomous research ability.",
+    "one_sentence_repair": "Keep the proposal framed as a controlled evaluation of research-problem formation."
+  },
+  "theoretical_mechanism": "Separating literature synthesis, gap formation, hypothesis design, and method planning should reduce cognitive overload and make intermediate assumptions easier to inspect.",
+  "hypothesis": "A staged pipeline that separates literature summary, gap identification, question generation, methodology design, and evaluation will produce more coherent proposals than a single prompt.",
+  "operationalization_causal_check": "Proposal quality can be operationalized through rubric scores for clarity, coherence, novelty, feasibility, literature alignment, academic depth, and communication, while causal claims should be limited to observed differences between controlled generation conditions.",
+  "methodology": "Build a lightweight prototype, retrieve a small set of arXiv papers, generate outputs through independent prompt templates, and compare the final proposal with a single-prompt baseline using a manual rubric and GPT-assisted self-evaluation.",
+  "novelty_contribution": "The fallback contribution is methodological: it decomposes proposal generation into inspectable research-reasoning stages and compares that workflow against a raw single-prompt baseline.",
+  "contribution_type_router": "Primary contribution type: evaluation framework with a methodological component. The proposal should emphasize how staged reasoning is measured and avoid claiming a broad autonomous research system.",
+  "phd_contribution_design": "The fallback PhD-level contribution design is to test whether explicit intermediate reasoning stages improve proposal quality beyond surface fluency, using controlled comparisons, rubric scores, and failure analysis to separate research-depth gains from formatting gains.",
+  "pre_proposal_critique": "The strongest fallback reviewer objection is that the contribution could remain a workflow engineering demonstration rather than a research contribution; the proposal must therefore define what staged reasoning changes, how this is measured, and what result would falsify the claim.",
+  "failure_analysis": "The workflow may fail when retrieval is weak, when the LLM overstates novelty, or when the evaluator rewards polished writing over genuine research contribution.",
+  "bad_proposal_pattern_detector": "Fallback detector: likely risks include generic gap framing, method-first reasoning, weak baseline definition, and claims that overstate research contribution beyond the available evidence.",
+  "evidence_claim_alignment": "Fallback alignment: core claims require explicit evidence links before they should be treated as strongly supported; unsupported novelty or feasibility claims should be narrowed.",
+  "proposal_logic_graph": null,
+  "proposal": "This project develops an LLM-based Academic Research Agent for the application of AI in atom physics. The system retrieves relevant literature, summarizes evidence, identifies research gaps, generates a research question and hypothesis, suggests a feasible methodology, drafts a proposal, and evaluates output quality. The expected contribution is a stable, modular workflow for literature-grounded academic ideation.",
+  "draft_proposal": "This project develops an LLM-based Academic Research Agent for the application of AI in atom physics. The system retrieves relevant literature, summarizes evidence, identifies research gaps, generates a research question and hypothesis, suggests a feasible methodology, drafts a proposal, and evaluates output quality. The expected contribution is a stable, modular workflow for literature-grounded academic ideation.",
+  "proposal_critique": null,
+  "evaluation": {
+    "clarity": 4,
+    "logic": 4,
+    "novelty": 3,
+    "feasibility": 5,
+    "literature_alignment": 3,
+    "phd_level_quality": null,
+    "presentation": null,
+    "weighted_total": null,
+    "rubric_scores": [],
+    "comments": "Fallback evaluation indicates a clear and feasible proposal structure. Literature alignment should be reassessed after successful arXiv retrieval and real LLM generation."
+  },
+  "baseline": null,
+  "group_selection": null,
+  "embedding_analysis": {
+    "retrieval_sources": {
+      "origin": "external",
+      "sources": {
+        "arXiv": {
+          "status": "returned",
+          "returned": 3
+        },
+        "Semantic Scholar": {
+          "status": "rate_limited",
+          "returned": 0,
+          "error_type": "HTTPStatusError"
+        },
+        "Crossref": {
+          "status": "returned",
+          "returned": 3
+        }
+      }
+    },
+    "retrieval_candidates": [
+      {
+        "title": "Polarimetric Light-Pulse Atom Interferometer: Two-Level Scheme",
+        "authors": [
+          "A. Zh. Muradyan"
+        ],
+        "abstract": "A new type of atomic interferometer is proposed, in which the traditional method of measuring the state of an atom is replaced by the technique of polarization spectroscopy using the working substance of a clot of condensate of two-level atoms. As a result, the atomic interferometer is freed from needing the above-mentioned multiple repetitions, while maintaining high sensitivity. The Kapitza-Dirac resonance diffraction is used to split the translational motion of the atom. Numerical computations to determine the rotated component of the probing field show that the ratio of the out-put signal to the input signal under normal conditions in a specialized laser physics laboratory using a clot of atomic condensate of alkali metals with a concentration of 10 in 11 power per cm cube and linear dimensions of the order of 1 micrometer as the working substance reaches quite respectable values.",
+        "published": "2025-06-20",
+        "url": "http://arxiv.org/abs/2506.16885v1",
+        "source": "arXiv",
+        "doi": null,
+        "arxiv_id": "2506.16885",
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "Physics Briefing Book",
+        "authors": [
+          "European Strategy for Particle Physics Preparatory Group"
+        ],
+        "abstract": "The European Particle Physics Strategy Update (EPPSU) process takes a bottom-up approach, whereby the community is first invited to submit proposals (also called inputs) for projects that it would like to see realised in the near-term, mid-term and longer-term future. National inputs as well as inputs from National Laboratories are also an important element of the process. All these inputs are then reviewed by the Physics Preparatory Group (PPG), whose role is to organize a Symposium around the submitted ideas and to prepare a community discussion on the importance and merits of the various proposals. The results of these discussions are then concisely summarised in this Briefing Book, prepared by the Conveners, assisted by Scientific Secretaries, and with further contributions provided by the Contributors listed on the title page. This constitutes the basis for the considerations of the European Strategy Group (ESG), consisting of scientific delegates from CERN Member States, Associate Member States, directors of major European laboratories, representatives of various European organizations as well as invitees from outside the European Community. The ESG has the mission to formulate the European Strategy Update for the consideration and approval of the CERN Council.",
+        "published": "2019-10-25",
+        "url": "http://arxiv.org/abs/1910.11775v2",
+        "source": "arXiv",
+        "doi": null,
+        "arxiv_id": "1910.11775",
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "Phase space theory for atom—atom collisions: Application to the reaction Na+ + K → Na + K+",
+        "authors": [
+          "Walter J. Chesnavich",
+          "Michael T. Bowers"
+        ],
+        "abstract": "",
+        "published": "1976-4",
+        "url": "https://doi.org/10.1016/0009-2614(76)80073-5",
+        "source": "Crossref",
+        "doi": "10.1016/0009-2614(76)80073-5",
+        "arxiv_id": null,
+        "evidence_scope": "metadata_only"
+      },
+      {
+        "title": "Faith in AI can narrow the futures individuals consider",
+        "authors": [
+          "Aoi Naito",
+          "Hirokazu Shirado"
+        ],
+        "abstract": "Artificial intelligence (AI) predictions are increasingly used to inform human decisions. Here, using a behavioral implementation of the classic Newcomb's paradox in 1,305 participants, we show that AI predictions can also shape the reasoning people use to make a decision. In this paradigm, perceived predictive authority can alter how people reason about their future actions, leading them to forgo a guaranteed reward. Over 40% of participants treated AI as such a predictive authority about their own behavior, significantly increasing the odds of forgoing the guaranteed reward by a factor of 3.39 (95% CI: 2.45-4.70) and reducing earnings by 10.7-42.9%. The effect appeared across AI presentations and decision contexts and remained detectable even when predictions repeatedly failed. When people perceive AI as capable of predicting their personal behavior, the mere presence of AI predictions may shape their decision-making, narrowing the futures they consider.",
+        "published": "2026-03-30",
+        "url": "http://arxiv.org/abs/2603.28944v2",
+        "source": "arXiv",
+        "doi": null,
+        "arxiv_id": "2603.28944",
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "Standing-wave modification of Regge trajectories and its application to atom-atom and ion-atom scattering at thermal energies",
+        "authors": [
+          "Smio Tani",
+          "Mitio Inokuti"
+        ],
+        "abstract": "We consider the global behavior of the phase shift δ(k, l) as a function of linear momentum k and angular momentum l. The loci of points at which δ(k, l) = π/2 (mod. π) represent essential features of an interaction potential. In a series of examples, we illustrate close relations of these loci to (1) the strength of the interaction potential, (2) the presence of glory undulation in the total cross section, (3) the orbiting effect due to penetration through the centrifugal barrier at low energies, and (4) the domain in which semiclassical approximations are valid. On certain theoretical grounds, one may consider this new method to be a standing-wave modification of the direct-channel Regge trajectory approach. An application to the He–Li+ scattering is also presented.",
+        "published": "1974-12-1",
+        "url": "https://doi.org/10.1063/1.1681759",
+        "source": "Crossref",
+        "doi": "10.1063/1.1681759",
+        "arxiv_id": null,
+        "evidence_scope": "abstract"
+      }
+    ],
+    "retrieval_reranking": [
+      {
+        "original_index": 3,
+        "title": "Phase space theory for atom—atom collisions: Application to the reaction Na+ + K → Na + K+",
+        "similarity": 0.5774
+      },
+      {
+        "original_index": 1,
+        "title": "Polarimetric Light-Pulse Atom Interferometer: Two-Level Scheme",
+        "similarity": 0.5064
+      },
+      {
+        "original_index": 5,
+        "title": "Standing-wave modification of Regge trajectories and its application to atom-atom and ion-atom scattering at thermal energies",
+        "similarity": 0.4743
+      },
+      {
+        "original_index": 2,
+        "title": "Physics Briefing Book",
+        "similarity": 0.4598
+      },
+      {
+        "original_index": 4,
+        "title": "Faith in AI can narrow the futures individuals consider",
+        "similarity": 0.2403
+      }
+    ],
+    "retrieval_followup": {
+      "reason": "insufficient_bound_evidence",
+      "query": "the application of AI in atom physics systematic review empirical evaluation",
+      "candidates": [
+        {
+          "title": "Physics and Technology of the Next Linear Collider: A Report Submitted to Snowmass '96",
+          "authors": [
+            "NLC ZDR Design Group",
+            "NLC Physics Working Group",
+            "S. Kuhlman"
+          ],
+          "abstract": "We present the current expectations for the design and physics program of an e+e- linear collider of center of mass energy 500 GeV -- 1 TeV. We review the experiments that would be carried out at this facility and demonstrate its key role in exploring physics beyond the Standard Model over the full range of theoretical possibilities. We then show the feasibility of constructing this machine, by reviewing the current status of linear collider technology and by presenting a precis of our `zeroth-order' design.",
+          "published": "1996-05-30",
+          "url": "http://arxiv.org/abs/hep-ex/9605011v1",
+          "source": "arXiv",
+          "doi": null,
+          "arxiv_id": "hep-ex/9605011",
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "Polarimetric Light-Pulse Atom Interferometer: Two-Level Scheme",
+          "authors": [
+            "A. Zh. Muradyan"
+          ],
+          "abstract": "A new type of atomic interferometer is proposed, in which the traditional method of measuring the state of an atom is replaced by the technique of polarization spectroscopy using the working substance of a clot of condensate of two-level atoms. As a result, the atomic interferometer is freed from needing the above-mentioned multiple repetitions, while maintaining high sensitivity. The Kapitza-Dirac resonance diffraction is used to split the translational motion of the atom. Numerical computations to determine the rotated component of the probing field show that the ratio of the out-put signal to the input signal under normal conditions in a specialized laser physics laboratory using a clot of atomic condensate of alkali metals with a concentration of 10 in 11 power per cm cube and linear dimensions of the order of 1 micrometer as the working substance reaches quite respectable values.",
+          "published": "2025-06-20",
+          "url": "http://arxiv.org/abs/2506.16885v1",
+          "source": "arXiv",
+          "doi": null,
+          "arxiv_id": "2506.16885",
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "Transforming school EFL teaching with AI: A Systematic Review of Empirical Studies",
+          "authors": [
+            "Arnab Kundu",
+            "Tripti Bej"
+          ],
+          "abstract": "Abstract This systematic review examines the integration and impact of Artificial Intelligence (AI) in English as a Foreign Language (EFL) teaching within schools and synthesizes findings to evaluate the effectiveness, challenges, and pedagogical implications of AI-driven tools and applications in enhancing school EFL education. Original empirical studies were identified from seven authentic databases (Scopus, Google Scholar, PsycInfo, PubMed, Web of Science, Science Direct, and ERIC), resulting in 189 eligible studies out of which 22 relevant studies reporting hands-on experiential learning outcomes of EFL students on AI use were included based on the Preferred Reporting Items for Systematic Reviews and Meta-Analyses (PRISMA) diagram. Findings revealed revolutionary impacts of AI in school EFL teaching in areas like adaptive learning systems, assessment, speech recognition, pronunciation and personalized learning experiences. The review highlights significant improvements in student engagement, motivation and language proficiency attributed to AI interventions while also addressing concerns regarding accessibility, teacher training, and ethical considerations. Recommendations for future research and practice are provided to curb challenges and optimize the use of AI. This review contributes to the growing body of knowledge on educational technology, providing valuable guidance for school teachers, policymakers, and researchers committed to advancing EFL education through innovative AI solutions.",
+          "published": "2024-9-10",
+          "url": "https://doi.org/10.21203/rs.3.rs-4805086/v1",
+          "source": "Crossref",
+          "doi": "10.21203/rs.3.rs-4805086/v1",
+          "arxiv_id": null,
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "Physics Briefing Book",
+          "authors": [
+            "European Strategy for Particle Physics Preparatory Group"
+          ],
+          "abstract": "The European Particle Physics Strategy Update (EPPSU) process takes a bottom-up approach, whereby the community is first invited to submit proposals (also called inputs) for projects that it would like to see realised in the near-term, mid-term and longer-term future. National inputs as well as inputs from National Laboratories are also an important element of the process. All these inputs are then reviewed by the Physics Preparatory Group (PPG), whose role is to organize a Symposium around the submitted ideas and to prepare a community discussion on the importance and merits of the various proposals. The results of these discussions are then concisely summarised in this Briefing Book, prepared by the Conveners, assisted by Scientific Secretaries, and with further contributions provided by the Contributors listed on the title page. This constitutes the basis for the considerations of the European Strategy Group (ESG), consisting of scientific delegates from CERN Member States, Associate Member States, directors of major European laboratories, representatives of various European organizations as well as invitees from outside the European Community. The ESG has the mission to formulate the European Strategy Update for the consideration and approval of the CERN Council.",
+          "published": "2019-10-25",
+          "url": "http://arxiv.org/abs/1910.11775v2",
+          "source": "arXiv",
+          "doi": null,
+          "arxiv_id": "1910.11775",
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "Transforming EFL Teaching with AI: A Systematic Review of Empirical Studies",
+          "authors": [
+            "Arnab Kundu",
+            "Tripti Bej"
+          ],
+          "abstract": "This systematic review explores the integration and impact of Artificial Intelligence in English as a Foreign Language teaching in schools, evaluating the effectiveness, challenges, and pedagogical implications of AI-driven tools. After screening 189 studies from seven databases, 22 relevant empirical studies focusing on experiential learning outcomes with AI use were selected, following PRISMA (Preferred Reporting Items for Systematic Reviews and Meta-Analyses) guidelines. The findings highlight AI's transformative impact on school-based EFL education, offering tailored, interactive experiences. Students using AI tools showed significant improvements in reading, writing, listening, speaking, vocabulary, and overall language comprehension compared to traditional methods. Improvements in language proficiency align with all three domains of Bloom's Taxonomy. Tools like Natural Language Processing and Intelligent Tutoring Systems enhance instruction but struggle with language nuances and cultural contexts. Challenges like the digital divide, literacy gaps, teacher readiness and role confusion, cognitive load, and context-specific adaptation persist. Addressing these requires robust infrastructure, teacher training, and institutional support. The review offers valuable insights for teachers, policymakers, and researchers dedicated to advancing school-based EFL education with innovative AI solutions.",
+          "published": "2025",
+          "url": "https://doi.org/10.2139/ssrn.5240610",
+          "source": "Crossref",
+          "doi": "10.2139/ssrn.5240610",
+          "arxiv_id": null,
+          "evidence_scope": "abstract"
+        }
+      ],
+      "sources": {
+        "origin": "external",
+        "sources": {
+          "arXiv": {
+            "status": "returned",
+            "returned": 3
+          },
+          "Semantic Scholar": {
+            "status": "rate_limited",
+            "returned": 0,
+            "error_type": "HTTPStatusError"
+          },
+          "Crossref": {
+            "status": "returned",
+            "returned": 3
+          }
+        }
+      },
+      "resolved": false
+    }
+  },
+  "metrics": {
+    "condition": "multi_stage_with_retrieval",
+    "model": "gpt-4o-mini",
+    "temperature": 0.3,
+    "retrieval_query": "the application of AI in atom physics",
+    "retrieval_snapshot_id": "20261116T063428Z-the-application-of-ai-in-atom-physics-5-a1beb05a-8590-4660-86d6-d0ac1e646d34",
+    "latency_ms": 540570,
+    "prompt_tokens": null,
+    "completion_tokens": null,
+    "total_tokens": null,
+    "json_valid": true,
+    "required_field_completeness": 1.0,
+    "failed_requests": 8,
+    "retry_count": 16,
+    "fallback_reason": "APIConnectionError: Connection error.",
+    "llm_calls": [
+      {
+        "stage": "retrieval_reranking",
+        "operation": "embedding",
+        "model": "text-embedding-3-small",
+        "latency_ms": 65360,
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "retry_count": 2,
+        "finish_reason": null,
+        "error_type": "APIConnectionError"
+      },
+      {
+        "stage": "evidence_notes",
+        "operation": "completion",
+        "model": "gpt-4o-mini",
+        "latency_ms": 65346,
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "retry_count": 2,
+        "finish_reason": null,
+        "error_type": "APIConnectionError"
+      },
+      {
+        "stage": "targeted_retrieval_query",
+        "operation": "completion",
+        "model": "gpt-4o-mini",
+        "latency_ms": 65221,
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "retry_count": 2,
+        "finish_reason": null,
+        "error_type": "APIConnectionError"
+      },
+      {
+        "stage": "evidence_notes",
+        "operation": "completion",
+        "model": "gpt-4o-mini",
+        "latency_ms": 65143,
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "retry_count": 2,
+        "finish_reason": null,
+        "error_type": "APIConnectionError"
+      },
+      {
+        "stage": "literature_clustering",
+        "operation": "embedding",
+        "model": "text-embedding-3-small",
+        "latency_ms": 65268,
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "retry_count": 2,
+        "finish_reason": null,
+        "error_type": "APIConnectionError"
+      },
+      {
+        "stage": "literature_cluster_summary",
+        "operation": "completion",
+        "model": "gpt-4o-mini",
+        "latency_ms": 65169,
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "retry_count": 2,
+        "finish_reason": null,
+        "error_type": "APIConnectionError"
+      },
+      {
+        "stage": "literature_cluster_summary",
+        "operation": "completion",
+        "model": "gpt-4o-mini",
+        "latency_ms": 65147,
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "retry_count": 2,
+        "finish_reason": null,
+        "error_type": "APIConnectionError"
+      },
+      {
+        "stage": "summary",
+        "operation": "completion",
+        "model": "gpt-4o-mini",
+        "latency_ms": 65161,
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "retry_count": 2,
+        "finish_reason": null,
+        "error_type": "APIConnectionError"
+      }
+    ]
+  }
+}

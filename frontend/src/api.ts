@@ -1,7 +1,15 @@
 import { demoResult } from "./mockData";
-import type { ExperimentRequest, ExperimentResult, ResearchRequest, ResearchResult } from "./types";
+import type { BatchRequest, ExperimentBatch, ModelCatalog, PartialResearchResult } from "./types";
+import type { ExperimentRequest, ExperimentResult, ResearchJob, ResearchRequest, ResearchResult } from "./types";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://127.0.0.1:8000" : ""))
+  .replace(/\/+$/, "");
+
+export class JobRequestError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+  }
+}
 
 export async function runResearch(request: ResearchRequest, demoMode: boolean): Promise<ResearchResult> {
   if (demoMode) {
@@ -19,7 +27,7 @@ export async function runResearch(request: ResearchRequest, demoMode: boolean): 
       methodology: isBaseline ? null : demoResult.methodology,
       proposal: isBaseline ? demoResult.baseline?.proposal || demoResult.proposal : demoResult.proposal,
       evaluation:
-        isBaseline && demoResult.baseline?.evaluation
+        isBaseline && demoResult.evaluation && demoResult.baseline?.evaluation
           ? { ...demoResult.evaluation, ...demoResult.baseline.evaluation }
           : demoResult.evaluation,
       baseline: request.condition === "main_comparison" ? demoResult.baseline : undefined,
@@ -54,6 +62,62 @@ export async function runResearch(request: ResearchRequest, demoMode: boolean): 
   throw new Error(message || "Backend request failed");
 }
 
+export async function submitResearchJob(request: ResearchRequest, key: string): Promise<ResearchJob | null> {
+  const response = await fetch(`${API_BASE_URL}/api/research/jobs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+    body: JSON.stringify(request)
+  });
+  if (response.status === 404) return null;
+  return readJobResponse(response);
+}
+
+export async function readResearchJob(id: string, signal?: AbortSignal): Promise<ResearchJob> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}`, { signal, cache: "no-store" }));
+}
+
+export async function cancelResearchJob(id: string): Promise<ResearchJob> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}`, { method: "DELETE" }));
+}
+
+export async function readResearchResult(id: string, signal?: AbortSignal): Promise<ResearchResult> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}/result`, { signal, cache: "no-store" }));
+}
+
+export async function submitExperimentBatch(request: BatchRequest, key: string): Promise<ExperimentBatch> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/batches`, {
+    method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+    body: JSON.stringify(request)
+  }));
+}
+
+export async function readModelCatalog(signal?: AbortSignal): Promise<ModelCatalog> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/options`, { signal, cache: "no-store" }));
+}
+
+export async function readExperimentBatch(id: string, signal?: AbortSignal): Promise<ExperimentBatch> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/batches/${id}`, { signal, cache: "no-store" }));
+}
+
+export async function cancelExperimentBatch(id: string): Promise<ExperimentBatch> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/batches/${id}`, { method: "DELETE" }));
+}
+
+export async function readResearchArtifacts(id: string, signal?: AbortSignal): Promise<PartialResearchResult> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}/artifacts`, { signal }));
+}
+
+async function readJobResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new JobRequestError(
+      typeof body?.detail === "string" ? body.detail : `Research request failed (${response.status})`,
+      response.status
+    );
+  }
+  return response.json();
+}
+
 async function postResearch(request: ResearchRequest): Promise<Response> {
   return fetch(`${API_BASE_URL}/api/research/run`, {
     method: "POST",
@@ -85,7 +149,7 @@ export async function runExperiment(request: ExperimentRequest, demoMode: boolea
             ? demoResult.baseline?.proposal || demoResult.proposal
             : demoResult.proposal,
         evaluation:
-          condition === "baseline_with_retrieval" && demoResult.baseline?.evaluation
+          condition === "baseline_with_retrieval" && demoResult.evaluation && demoResult.baseline?.evaluation
             ? { ...demoResult.evaluation, ...demoResult.baseline.evaluation }
             : demoResult.evaluation,
         baseline: undefined,
@@ -146,7 +210,7 @@ function buildDemoQuality(runs: ResearchResult[]): Array<Record<string, string |
   return metrics.map((metric) => {
     const row: Record<string, string | number | null> = { metric };
     for (const run of runs) {
-      row[run.condition || "unknown"] = run.evaluation[metric];
+      row[run.condition || "unknown"] = run.evaluation?.[metric] ?? null;
     }
     const baseline = row.baseline_with_retrieval;
     const multi = row.multi_stage_with_retrieval;
@@ -232,7 +296,7 @@ function adaptLegacyResearchResult(result: ResearchResult, requestedCondition: R
       hypothesis: null,
       methodology: null,
       proposal: result.baseline.proposal || result.proposal,
-      evaluation: result.baseline.evaluation
+      evaluation: result.evaluation && result.baseline.evaluation
         ? { ...result.evaluation, ...result.baseline.evaluation }
         : result.evaluation,
       baseline: undefined,

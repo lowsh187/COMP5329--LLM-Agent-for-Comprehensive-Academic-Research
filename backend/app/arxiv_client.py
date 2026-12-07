@@ -15,8 +15,12 @@ ARXIV_RETRIES = 2
 ARXIV_USER_AGENT = "COMP5329-Academic-Research-Agent/0.1 (student project; local demo)"
 
 
-async def search_arxiv(topic: str, max_results: int) -> list[Paper]:
+async def search_arxiv(topic: str, max_results: int, *, diagnostics: dict | None = None) -> list[Paper]:
+    if max_results <= 0:
+        return []
     if is_in_cooldown("arxiv"):
+        if diagnostics is not None:
+            diagnostics["status"] = "cooldown"
         print(f"[arxiv] skipped; cooldown {cooldown_remaining('arxiv')}s remaining", flush=True)
         return []
 
@@ -39,14 +43,13 @@ async def search_arxiv(topic: str, max_results: int) -> list[Paper]:
                 timeout=ARXIV_TIMEOUT_SECONDS,
                 headers={"User-Agent": ARXIV_USER_AGENT},
             ) as client:
+                if diagnostics is not None:
+                    diagnostics["requests"] = diagnostics.get("requests", 0) + 1
                 response = await client.get(url)
                 response.raise_for_status()
 
             papers = parse_arxiv_feed(response.text)
-            if papers:
-                return papers
-
-            raise ValueError("arXiv response did not contain usable papers")
+            return papers
         except Exception as exc:
             last_error = exc
             print(f"[arxiv] attempt {attempt} failed: {type(exc).__name__}: {exc}", flush=True)
@@ -56,10 +59,13 @@ async def search_arxiv(topic: str, max_results: int) -> list[Paper]:
                 break
 
     print(f"[arxiv] unavailable because: {type(last_error).__name__}: {last_error}", flush=True)
+    if diagnostics is not None:
+        diagnostics.update(status="rate_limited" if is_rate_limit_error(last_error) else "unavailable",
+                           error_type=type(last_error).__name__)
     return []
 
 
-def is_rate_limit_error(exc: Exception) -> bool:
+def is_rate_limit_error(exc: Exception | None) -> bool:
     return isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429
 
 
@@ -86,6 +92,9 @@ def parse_arxiv_feed(xml_text: str) -> list[Paper]:
                     published=published,
                     url=url,
                     source="arXiv",
+                    full_text_url=next((link.get("href") for link in entry.findall("atom:link", ATOM_NS)
+                                        if link.get("title") == "pdf" or link.get("type") == "application/pdf"), None),
+                    is_open_access=True,
                 )
             )
 

@@ -1,7 +1,7 @@
 import asyncio
 import re
-from collections.abc import Callable, Coroutine
-from typing import Any
+from collections.abc import Awaitable
+from typing import Protocol
 
 from app.arxiv_client import fallback_papers, search_arxiv
 from app.crossref_client import search_crossref
@@ -9,7 +9,10 @@ from app.models import Paper
 from app.semantic_scholar_client import search_semantic_scholar
 from app.storage import cache_path, read_json, write_json
 
-SearchFn = Callable[[str, int], Coroutine[Any, Any, list[Paper]]]
+class SearchFn(Protocol):
+    def __call__(self, topic: str, max_results: int, *, diagnostics: dict | None = None) -> Awaitable[list[Paper]]: ...
+
+
 
 SOURCES: list[tuple[str, SearchFn]] = [
     ("arXiv", search_arxiv),
@@ -19,7 +22,7 @@ SOURCES: list[tuple[str, SearchFn]] = [
 SOURCE_REQUEST_DELAY_SECONDS = 1
 
 
-async def search_literature(topic: str, max_results: int) -> list[Paper]:
+async def search_literature(topic: str, max_results: int, *, diagnostics: dict | None = None) -> list[Paper]:
     query = clean_retrieval_query(topic)
     if query != topic.strip():
         print(f"[literature] cleaned query: {query!r}", flush=True)
@@ -28,7 +31,12 @@ async def search_literature(topic: str, max_results: int) -> list[Paper]:
     cached = read_json(path)
     if isinstance(cached, list):
         papers = [Paper(**item) for item in cached if isinstance(item, dict)]
-        if papers:
+        if papers and any(paper.source != "Local fallback" for paper in papers):
+            if diagnostics is not None:
+                diagnostics.update(origin="cache", sources={
+                    source: {"status": "not_queried", "selected": sum(p.source == source for p in papers)}
+                    for source, _ in SOURCES
+                })
             print(f"[literature] cache hit: {path.name}", flush=True)
             return papers
 
@@ -43,14 +51,23 @@ async def search_literature(topic: str, max_results: int) -> list[Paper]:
     )
 
     results: list[list[Paper]] = []
+    if diagnostics is not None:
+        diagnostics.update(origin="external", sources={})
     for index, ((source_name, search_fn), request_limit) in enumerate(
         zip(SOURCES, overfetch, strict=True),
         start=1,
     ):
         print(f"[literature] source request {index}/{len(SOURCES)}: {source_name}", flush=True)
-        source_results = await search_fn(query, request_limit)
+        source_status: dict = {}
+        source_results = await search_fn(query, request_limit, diagnostics=source_status) if request_limit else []
         print(f"[literature] {source_name} returned {len(source_results)} paper(s)", flush=True)
         results.append(source_results)
+        if diagnostics is not None:
+            diagnostics["sources"][source_name] = {
+                "status": "skipped" if not request_limit else "returned" if source_results else "empty",
+                "returned": len(source_results),
+                **source_status,
+            }
 
         if index < len(SOURCES):
             print(
@@ -83,9 +100,7 @@ async def search_literature(topic: str, max_results: int) -> list[Paper]:
         return selected
 
     print("[literature] all sources failed; using local fallback", flush=True)
-    fallback = fallback_papers(query)
-    write_json(path, [paper.model_dump(mode="json") for paper in fallback])
-    return fallback
+    return fallback_papers(query)
 
 
 def clean_retrieval_query(topic: str) -> str:
@@ -118,24 +133,46 @@ def distribute_quota(total: int, source_count: int) -> list[int]:
 
 
 def add_unique_paper(selected: list[Paper], seen: set[str], paper: Paper) -> bool:
-    key = paper_key(paper)
-    if not key or key in seen:
+    keys = set()
+    if paper.doi:
+        keys.add(f"doi:{paper.doi}")
+    if paper.arxiv_id:
+        keys.add(f"arxiv:{paper.arxiv_id}")
+    if not keys and (title := normalize_title(paper.title)):
+        keys.add(f"title:{title}")
+    if not keys:
         return False
-    seen.add(key)
+    duplicate = not seen.isdisjoint(keys)
+    seen.update(keys)
+    if duplicate:
+        return False
     selected.append(paper)
     return True
 
 
-def paper_key(paper: Paper) -> str:
-    url_key = normalize_url(paper.url)
-    if "doi.org/" in url_key:
-        return url_key
-    return normalize_title(paper.title)
-
-
 def normalize_title(title: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
+    return re.sub(r"[^\w]+", " ", title.casefold()).strip()
 
 
-def normalize_url(url: str) -> str:
-    return url.lower().replace("https://", "").replace("http://", "").rstrip("/")
+async def search_candidates(query: str, per_source: int, *, diagnostics: dict, source_timeout_seconds: float | None = None) -> list[Paper]:
+    """Sources expand a candidate pool; source quotas never choose the final Top K."""
+    selected, seen = [], set()
+    diagnostics.update(origin="external", sources={})
+    for index, (source, search) in enumerate(SOURCES):
+        status = {}
+        try:
+            if source_timeout_seconds is None:
+                found = await search(query, per_source, diagnostics=status)
+            else:
+                async with asyncio.timeout(source_timeout_seconds):
+                    found = await search(query, per_source, diagnostics=status)
+        except (TimeoutError, ValueError) as exc:
+            found = []
+            status.update(status="unavailable", error_type=type(exc).__name__)
+        diagnostics["sources"][source] = {"status": "returned" if found else "empty", "returned": len(found), **status}
+        for paper in found:
+            if paper.source != "Local fallback":
+                add_unique_paper(selected, seen, paper)
+        if index < len(SOURCES)-1:
+            await asyncio.sleep(SOURCE_REQUEST_DELAY_SECONDS)
+    return selected

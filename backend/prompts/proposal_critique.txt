@@ -186,6 +186,6 @@ Return JSON with exactly this key:
       "hypothesis_to_method": "...",
       "method_to_evaluation": "..."
     }},
-    "revision_plan": "Concrete revision instructions in 3-5 sentences, prioritized by research reasoning impact."
+    "revision_plan": "Identify at most two blocking defects with a concrete repair for each, prioritized by research reasoning impact."
   }}
 }}

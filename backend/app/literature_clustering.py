@@ -10,16 +10,17 @@ LOCAL_EMBEDDING_DIM = 128
 
 
 async def cluster_literature(llm: LLMClient, papers: list[Paper]) -> list[LiteratureTheme]:
-    if not papers:
+    abstract_indices = [index for index, paper in enumerate(papers) if paper.evidence_scope == "abstract"]
+    if not abstract_indices:
         return []
 
-    texts = [paper_text(paper) for paper in papers]
-    vectors = await build_embeddings(llm, texts)
-    clusters = agglomerative_clusters(vectors, target_cluster_count(len(papers)))
+    texts = [paper_text(papers[index]) for index in abstract_indices]
+    vectors = await build_embeddings(llm, texts, stage="literature_clustering")
+    clusters = agglomerative_clusters(vectors, target_cluster_count(len(texts)))
     themes: list[LiteratureTheme] = []
 
     for cluster in clusters:
-        themes.append(await summarize_cluster(llm, papers, cluster))
+        themes.append(await summarize_cluster(llm, papers, [abstract_indices[index] for index in cluster]))
 
     return themes
 
@@ -32,7 +33,7 @@ async def rerank_papers_by_query(
     if not papers:
         return papers, []
 
-    vectors = await build_embeddings(llm, [query, *[paper_text(paper) for paper in papers]])
+    vectors = await build_embeddings(llm, [query, *[paper_text(paper) for paper in papers]], stage="retrieval_reranking")
     query_vector = vectors[0]
     paper_vectors = vectors[1:]
     scored = [
@@ -59,7 +60,7 @@ async def analyze_text_against_papers(
     if not text.strip() or not papers:
         return {"label": label, "top_papers": [], "max_similarity": None, "mean_similarity": None}
 
-    vectors = await build_embeddings(llm, [text, *[paper_text(paper) for paper in papers]])
+    vectors = await build_embeddings(llm, [text, *[paper_text(paper) for paper in papers]], stage=label)
     target_vector = vectors[0]
     scored = [
         {
@@ -90,7 +91,9 @@ async def add_candidate_embedding_alignment(
     if not candidate_texts:
         return []
 
-    vectors = await build_embeddings(llm, [anchor_text, *candidate_texts, *[paper_text(paper) for paper in papers]])
+    vectors = await build_embeddings(
+        llm, [anchor_text, *candidate_texts, *[paper_text(paper) for paper in papers]], stage="candidate_alignment"
+    )
     anchor_vector = vectors[0]
     candidate_vectors = vectors[1 : 1 + len(candidate_texts)]
     paper_vectors = vectors[1 + len(candidate_texts) :]
@@ -152,9 +155,9 @@ def format_literature_themes(themes: list[LiteratureTheme]) -> str:
     return "\n".join(lines)
 
 
-async def build_embeddings(llm: LLMClient, texts: list[str]) -> list[list[float]]:
+async def build_embeddings(llm: LLMClient, texts: list[str], *, stage: str = "embedding") -> list[list[float]]:
     try:
-        vectors = await llm.embed_texts(texts)
+        vectors = await llm.embed_texts(texts, stage=stage)
         if len(vectors) == len(texts) and all(vectors):
             print("[clustering] using provider embedding API", flush=True)
             return [normalize(vector) for vector in vectors]
@@ -211,6 +214,7 @@ Return JSON exactly in this structure:
   "gap_relevance": "How this cluster can support research gap identification."
 }}
 """,
+            stage="literature_cluster_summary",
         )
         return LiteratureTheme(
             theme=str(data.get("theme") or fallback_theme(cluster_papers)),
@@ -231,7 +235,9 @@ Return JSON exactly in this structure:
 
 
 def paper_text(paper: Paper) -> str:
-    return f"{paper.title}. {paper.abstract}"
+    if paper.evidence_scope == "abstract":
+        return f"{paper.title}. {paper.abstract}"
+    return paper.title
 
 
 def local_hash_embedding(text: str) -> list[float]:

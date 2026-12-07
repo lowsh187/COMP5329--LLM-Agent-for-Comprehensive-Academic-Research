@@ -1,0 +1,421 @@
+{
+  "experiment_id": null,
+  "run_index": null,
+  "topic": "LLM-based feedback generation for programming education",
+  "condition": "multi_stage_with_retrieval",
+  "retrieval_query": "LLM-based feedback generation for programming education",
+  "retrieval_snapshot_id": "20260901T112045Z-llm-based-feedback-generation-for-programming-education-5",
+  "papers": [
+    {
+      "title": "WIP: A Pedagogical Prompt Engineering Framework for LLM-Based Feedback in Higher Education (PPE-LLM)",
+      "authors": [
+        "Eyman A. Alyahyan",
+        "Mireilla Bikanga Ada",
+        "Jake Lever"
+      ],
+      "abstract": "This Work-in-Progress (WIP) paper introduces PPE-LLM, a structured framework for prompt engineering that enables LLM -generated feedback to be pedagogically meaningful and tailored to novice programming students in introductory pro-gramming education. Although large language models (LLMs) show promise for feedback generation, existing research lacks a structured methodology that integrates pedagogical principles, student needs, best-practice prompting, and technical consid-erations. PPE- LLM addresses this gap by providing a theory-driven framework that supports the systematic design of prompts to generate formative feedback, enhancing learning tailored to students' learning levels and needs. This paper presents the key components of the framework, along with a practical example prompt. It also analyses the alignment of recent CER studies with the PPE- LLM components. The results indicate that studies with limited alignment often produced inconsistent or lower-quality feedback, whereas more substantial alignment was found to be pedagogically effective in AI-generated feedback. Future work includes expert validation and student evaluation in real-world settings.",
+      "published": "2025-11-02",
+      "url": "https://www.semanticscholar.org/paper/650f9a193a59022c01f23275ac0c0566543aab64",
+      "source": "Semantic Scholar"
+    },
+    {
+      "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+      "authors": [
+        "Marios Chrysopoulos",
+        "Lefteris Moussiades"
+      ],
+      "abstract": "Abstract was not available from Crossref.",
+      "published": "2025-9-27",
+      "url": "https://doi.org/10.1109/waie67422.2025.11381301",
+      "source": "Crossref"
+    },
+    {
+      "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+      "authors": [
+        "Marios Chrysopoulos",
+        "Lefteris Moussiades"
+      ],
+      "abstract": "The integration of Large Language Models (LLMs) into education offers new opportunities for enhancing programming instruction, especially at the high school level. This paper introduces PythonTutor, an intelligent tutoring system that supports novice learners through scaffolded, AI-generated feedback. Powered by ChatGPT 4.0 Mini, PythonTutor provides step-by-step hints tailored to student submissions, promoting independent problem-solving and limiting overreliance on AI. The platform unifies instructional content, personalized tutoring, and teacher oversight in a web-based environment. A pilot study with 18 students and three teachers compared PythonTutor-supported instruction to traditional methods. Results showed significantly greater learning gains with PythonTutor, supported by high accuracy and precision in AI feedback. Student and teacher feedback confirmed the system’s usability, educational value, and classroom potential. PythonTutor emerges as a scalable, cost-effective solution for personalized programming education aligned with best practices",
+      "published": "2025-09-27",
+      "url": "https://www.semanticscholar.org/paper/2de83feb7e36de97eafc052c663366c50074b9dd",
+      "source": "Semantic Scholar"
+    },
+    {
+      "title": "Cinema, Fermi Problems, & General Education",
+      "authors": [
+        "C. J. Efthimiou",
+        "R. Llewellyn"
+      ],
+      "abstract": "During the past several years the authors have developed a new approach to the teaching of Physical Science, a general education course typically found in the curricula of nearly every college and university. This approach, called `Physics in Films', uses scenes from popular movies to illustrate physical principles and has excited student interest and improved student performance. The analyses of many of the scenes in `Physics in Films' are a direct application of Fermi calculations -- estimates and approximations designed to make solutions of complex and seemingly intractable problems understandable to the student non-specialist. The intent of this paper is to provide instructors with examples they can use to develop skill in recognizing Fermi problems and making Fermi calculations in their own courses.",
+      "published": "2006-08-05",
+      "url": "http://arxiv.org/abs/physics/0608058v2",
+      "source": "arXiv"
+    },
+    {
+      "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+      "authors": [
+        "Lynn Cominsky",
+        "Kevin McLin",
+        "Aurore Simonnet",
+        "the Fermi Education",
+        "Public Outreach Team"
+      ],
+      "abstract": "During the past twelve years, NASA's Fermi Gamma-ray Space Telescope has supported a wide range of Education and Public Outreach (E/PO) activities, targeting K-14 students and the general public. The purpose of the Fermi E/PO program is to increase student and public understanding of the science of the high-energy Universe, through inspiring, engaging and educational activities linked to the mission's science objectives. The E/PO program has additional more general goals, including increasing the diversity of students in the Science, Technology, Engineering and Mathematics (STEM) pipeline, and increasing public awareness and understanding of Fermi science and technology. Fermi's multi-faceted E/PO program includes elements in each major outcome category: Higher Education; Elementary and Secondary Education; Informal Education and Public Outreach.",
+      "published": "2013-02-28",
+      "url": "http://arxiv.org/abs/1303.0042v1",
+      "source": "arXiv"
+    }
+  ],
+  "literature_themes": [
+    {
+      "theme": "Leveraging LLMs for Enhanced Programming Education",
+      "paper_indices": [
+        1,
+        2,
+        3
+      ],
+      "summary": "This cluster of papers explores the integration of Large Language Models (LLMs) in programming education, focusing on their potential to provide tailored feedback and hints to novice learners. The first paper introduces a structured framework (PPE-LLM) for prompt engineering to ensure pedagogically meaningful feedback. The second and third papers discuss the PythonTutor system, which utilizes AI-generated hints to support high school programming instruction, demonstrating significant learning gains compared to traditional methods.",
+      "limitations": "The cluster highlights the need for expert validation and real-world evaluations of the proposed frameworks and systems. Additionally, the second paper lacks an abstract, limiting insights into its contributions and findings.",
+      "gap_relevance": "This cluster identifies a gap in structured methodologies for integrating pedagogical principles with LLMs in educational contexts, thereby supporting future research on effective feedback mechanisms and instructional strategies in programming education."
+    },
+    {
+      "theme": "Fermi Problems in Education and Outreach",
+      "paper_indices": [
+        4,
+        5
+      ],
+      "summary": "This cluster explores innovative educational approaches using Fermi problems to enhance understanding of physical science concepts, particularly through the integration of popular media and targeted outreach programs. It highlights the effectiveness of using films to engage students and the role of the Fermi Gamma-ray Space Telescope in promoting STEM education and public awareness.",
+      "limitations": "The studies may lack comprehensive quantitative assessments of student performance improvements and may not address the long-term retention of knowledge gained through these methods. Additionally, the diversity and inclusivity goals in outreach efforts may not be fully evaluated.",
+      "gap_relevance": "This cluster identifies a research gap in the systematic evaluation of educational methodologies that incorporate Fermi problems and the impact of outreach programs on diverse student populations, suggesting further investigation into best practices for enhancing STEM education."
+    }
+  ],
+  "evidence_notes": [
+    {
+      "paper_id": "P1",
+      "title": "WIP: A Pedagogical Prompt Engineering Framework for LLM-Based Feedback in Higher Education (PPE-LLM)",
+      "problem": "Lack of a structured methodology for integrating pedagogical principles with LLM-generated feedback in programming education.",
+      "method": "Introduces the PPE-LLM framework for prompt engineering tailored to novice programming students.",
+      "evidence": "Studies with substantial alignment to PPE-LLM components produced higher quality, more effective feedback.",
+      "limitation": "Future work includes expert validation and real-world student evaluation, indicating current findings are preliminary.",
+      "gap_relevance": "Identifies the need for systematic design in prompt engineering, suggesting a gap in existing methodologies for effective feedback."
+    },
+    {
+      "paper_id": "P2",
+      "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+      "problem": "Need for effective feedback mechanisms in high school programming education.",
+      "method": "Introduces PythonTutor, an intelligent tutoring system that generates AI-based hints for novice learners.",
+      "evidence": "Pilot study showed significant learning gains with PythonTutor compared to traditional methods, confirming the system's educational value.",
+      "limitation": "Limited sample size (18 students) may affect generalizability of results.",
+      "gap_relevance": "Highlights the potential of LLMs in providing personalized feedback, indicating a gap in scalable solutions for programming education."
+    }
+  ],
+  "summary": "The retrieved literature emphasizes the integration of Large Language Models (LLMs) in programming education, particularly through frameworks like PPE-LLM for effective feedback and systems like PythonTutor that enhance learning outcomes for novice students. While these studies demonstrate significant educational benefits, they also highlight the need for expert validation and real-world evaluations, indicating a gap in structured methodologies for LLM application in educational contexts.",
+  "literature_tension_graph": "The integration of LLMs in programming education presents a tension between the structured methodologies proposed by the PPE-LLM framework and the limited real-world evaluations of systems like PythonTutor. While PPE-LLM emphasizes the need for expert validation and systematic design in prompt engineering, the pilot study of PythonTutor suggests significant learning gains but suffers from a small sample size, raising questions about generalizability. This conflict highlights an unresolved mechanism: how can LLM-generated feedback be effectively scaled and validated in diverse educational contexts? Furthermore, the lack of comprehensive quantitative assessments in existing studies creates an unstable evaluation condition for the effectiveness of these LLM applications. This tension suggests a research direction focused on developing robust evaluation frameworks that can validate the pedagogical effectiveness of LLM-based feedback mechanisms across varied educational settings.",
+  "scholarly_positioning": "While prior approaches have demonstrated the potential of Large Language Models (LLMs) in programming education, particularly through frameworks like PPE-LLM and systems such as PythonTutor, they often lack a structured methodology for integrating pedagogical principles with LLM-generated feedback. Existing studies reveal significant learning gains but are constrained by limitations such as small sample sizes and the absence of expert validation. This highlights an unresolved tension between theoretical advancements and practical applicability in diverse educational settings. The proposed research aims to address these gaps by developing a comprehensive framework that not only enhances feedback mechanisms but also ensures scalability and effectiveness in real-world programming education contexts.",
+  "domain_router": "{\n  \"domain\": \"other\",\n  \"methodology_template\": \"The proposed research will utilize a mixed-methods approach, combining qualitative expert validation of the PPE-LLM framework with quantitative evaluations of the PythonTutor system's effectiveness in real-world educational settings. This will include controlled studies to assess learning outcomes and feedback quality, alongside user experience assessments to ensure scalability and applicability in diverse programming education contexts.\"\n}",
+  "research_scope": "This empirical study will focus on high school students learning programming through the PythonTutor system, which utilizes LLM-generated hints for feedback. The evaluation period will span one academic semester, during which a controlled study will compare learning outcomes between students using PythonTutor and a control group receiving traditional instruction. Primary outcomes will include improvements in programming skills as measured by pre- and post-tests, while secondary outcomes will assess the quality of feedback received and user experience through surveys. The study aims to validate the PPE-LLM framework in real-world settings, ensuring its scalability and effectiveness in enhancing programming education.",
+  "concept_definition": "{\n  \"LLM\": \"Large Language Model, a type of AI model trained on vast amounts of text data to generate human-like text.\",\n  \"PPE-LLM\": \"Programming Pedagogy Enhanced by Large Language Models, a framework designed to improve programming education through LLM-generated feedback.\",\n  \"PythonTutor\": \"An educational tool that visualizes code execution to help learners understand programming concepts, enhanced with LLM-generated hints.\",\n  \"Expert Validation\": \"The process of having subject matter experts assess the effectiveness and relevance of the PPE-LLM framework in educational contexts.\",\n  \"Controlled Study\": \"An empirical research design where participants are assigned to either an experimental group (using PythonTutor) or a control group (receiving traditional instruction) to compare outcomes.\",\n  \"Learning Outcomes\": \"Measured improvements in programming skills, assessed through pre- and post-tests administered to students.\",\n  \"Feedback Quality\": \"The effectiveness of hints and feedback provided by the LLM, evaluated through surveys assessing clarity, usefulness, and relevance.\",\n  \"User Experience\": \"The overall satisfaction and engagement of students using PythonTutor, measured through surveys focusing on usability and perceived learning benefits.\",\n  \"Scalability\": \"The ability of the PPE-LLM framework and PythonTutor to be effectively implemented across diverse educational settings and populations.\",\n  \"Interpretability\": \"The degree to which the outputs of the LLM can be understood by users, often assessed through methods like probing or attention visualization.\",\n  \"Trust\": \"User confidence in the LLM's feedback, which can be evaluated through trust calibration and perceived transparency.\",\n  \"Safety Outcomes\": \"Metrics that assess the risks associated with LLM-generated feedback, including unsafe response rates and harmful compliance.\"\n}",
+  "technical_feasibility": "The study requires access to an open-source LLM or hidden-state extraction to validate the PPE-LLM framework effectively. Additionally, it will need labeled datasets for evaluating feedback quality and user experience. Human participants are necessary for the controlled study, which mandates ethics approval. GPU resources will be essential for running the LLM during the study. If only API models are available, the design should shift towards output-level evaluation rather than internal representation analysis. To address missing resources, consider utilizing an open-source LLM for deeper insights into feedback generation.",
+  "gap": "Prior studies have demonstrated the potential of LLMs to enhance programming education through frameworks like PPE-LLM and systems such as PythonTutor; however, the literature tension graph shows unresolved tension regarding the scalability and expert validation of these methodologies, leaving unclear whether LLM-generated feedback can be effectively validated and applied in diverse educational contexts; this matters practically because without robust evaluation frameworks, the effectiveness of LLM applications remains uncertain; therefore, this study investigates the validation of the PPE-LLM framework and the effectiveness of PythonTutor in real-world high school programming education settings.",
+  "question": "How does the implementation of the PythonTutor system, utilizing LLM-generated hints, affect the programming skills and feedback quality of high school students compared to traditional instructional methods over one academic semester?",
+  "research_problem_validity_check": "The proposed research problem is non-trivial as it addresses the integration of LLMs in programming education, a current and relevant issue in educational technology. It holds theoretical meaning by exploring the intersection of AI and pedagogy, particularly in enhancing feedback mechanisms for novice learners. The problem is empirically testable through controlled studies comparing learning outcomes and feedback quality between PythonTutor and traditional methods. This topic is likely to garner interest from a PhD committee due to its innovative approach and potential impact on educational practices. However, a strong reason for rejection could be the perceived lack of generalizability due to small sample sizes in preliminary studies. To make the problem deeper and more research-worthy, the focus could be reframed to investigate specific pedagogical strategies within the PPE-LLM framework that optimize LLM-generated feedback in diverse educational contexts.",
+  "research_problem_blueprint": {
+    "single_sentence_thesis": "The implementation of the PythonTutor system utilizing LLM-generated hints will significantly enhance the programming skills and feedback quality of high school students compared to traditional instructional methods over one academic semester.",
+    "core_gap": "There is a lack of systematic methodologies for validating the effectiveness and scalability of LLM-generated feedback in diverse educational contexts.",
+    "literature_tension": "The tension exists between the structured methodologies proposed by the PPE-LLM framework and the limited real-world evaluations of systems like PythonTutor, raising questions about the generalizability of findings.",
+    "phd_level_contribution": "This research will contribute a validated PPE-LLM framework that integrates pedagogical principles with LLM-generated feedback, enhancing programming education methodologies.",
+    "falsifiable_hypothesis": "Students using the PythonTutor system will show significantly greater improvements in programming skills compared to those receiving traditional instruction.",
+    "mechanism": "The mechanism by which LLM-generated hints improve learning outcomes is through enhanced feedback quality, which facilitates deeper understanding and skill acquisition.",
+    "strongest_baseline": "The control group receiving traditional teaching methods without LLM integration will serve as the strongest baseline for comparison.",
+    "negative_result_meaning": "A null or negative result would suggest that the PPE-LLM framework does not effectively mediate learning outcomes, indicating a need for further refinement or questioning the efficacy of LLM-generated feedback.",
+    "score_limiting_risk": "The perceived lack of generalizability due to small sample sizes in preliminary studies could lead to a strict reviewer scoring the proposal below 85.",
+    "minimum_evidence_required": [
+      "Evidence from the PPE-LLM framework demonstrating higher quality feedback aligned with pedagogical principles.",
+      "Results from the PythonTutor pilot study indicating significant learning gains compared to traditional methods."
+    ],
+    "proposal_must_include": [
+      "A detailed validation plan for the PPE-LLM framework in real-world educational settings.",
+      "A comprehensive analysis of feedback quality and its impact on learning outcomes."
+    ],
+    "proposal_must_avoid": [
+      "Overemphasis on technical aspects of the PythonTutor system without addressing theoretical underpinnings.",
+      "Neglecting the need for expert validation and systematic design in the proposed methodologies."
+    ]
+  },
+  "blueprint_compliance_check": null,
+  "theoretical_mechanism": "In this research, the independent variable is the implementation of the PythonTutor system utilizing LLM-generated hints. The dependent variable is the programming skills of high school students, measured through pre- and post-tests, and the quality of feedback received, evaluated through surveys. The mediator is the feedback quality, which influences learning outcomes by providing tailored hints that enhance understanding. The theoretical framework is grounded in constructivist learning theories, suggesting that effective feedback facilitates deeper learning. System-level outcomes, such as feedback quality, are mediated by technical mechanisms like representation features of the LLM, while user-level outcomes, such as satisfaction, are mediated by psychological mechanisms like perceived transparency. Assumptions requiring empirical validation include the effectiveness of LLM-generated feedback in improving learning outcomes and the scalability of the PPE-LLM framework across diverse educational contexts.",
+  "hypothesis": "The implementation of the PythonTutor system utilizing LLM-generated hints (independent variable) will lead to significantly greater improvements in programming skills (primary dependent variable) among high school students compared to those receiving traditional instructional methods (comparison/control), with feedback quality (mediator) positively influencing these learning outcomes.",
+  "operationalization_causal_check": "Construct Operationalization Table:\n\n| Construct Name            | Role         | Measurement Instrument       | Data Source          | Timing                |\n|--------------------------|--------------|------------------------------|----------------------|-----------------------|\n| PythonTutor System       | IV           | Implementation logs          | System usage data    | Throughout semester    |\n| Programming Skills       | DV           | Pre- and post-tests         | Student assessments   | Start and end of semester |\n| Feedback Quality         | Mediator     | Surveys assessing feedback   | Student feedback      | Mid-semester           |\n| User Experience          | Confound     | User experience surveys      | Student feedback      | Mid-semester           |\n| Trust                    | Confound     | Trust calibration surveys    | Student feedback      | Mid-semester           |\n\nCausal Pathway: The implementation of the PythonTutor system (IV) is expected to enhance programming skills (DV) through improved feedback quality (mediator), which provides tailored hints that facilitate understanding. \n\nLikely Confounds: User experience and trust may influence the effectiveness of the feedback and learning outcomes, potentially skewing results if not adequately controlled.\n\nClaim Boundaries: The study can claim that the PythonTutor system utilizing LLM-generated hints leads to improved programming skills compared to traditional methods, mediated by feedback quality. However, it cannot conclude that these improvements are solely due to the PythonTutor system, as user experience and trust may also play significant roles. Additionally, the generalizability of findings to other educational contexts remains uncertain.",
+  "methodology": "The proposed research will employ a mixed-methods approach, focusing on high school students learning programming through the PythonTutor system, which generates LLM-based hints. A controlled study will be conducted over one academic semester, comparing an experimental group using PythonTutor with a control group receiving traditional instruction. Primary outcomes will be assessed through pre- and post-tests measuring programming skills, while secondary outcomes will evaluate feedback quality via mid-semester surveys. User experience and trust will be monitored as confounding variables through additional surveys. The study aims to validate the PPE-LLM framework in real-world settings, ensuring its scalability and effectiveness in enhancing programming education. Statistical analyses will include paired t-tests for pre- and post-test comparisons and regression analyses to explore the mediating role of feedback quality.",
+  "novelty_contribution": "{\n  \"theoretical_contribution\": \"This study advances the constructivist learning theory by integrating the PPE-LLM framework, demonstrating how LLM-generated feedback can mediate learning outcomes in programming education, thus providing a new mechanism for understanding the role of AI in educational contexts.\",\n  \"technical_contribution\": \"The research introduces a validated methodology for evaluating the effectiveness of LLM-generated feedback in real-world settings, utilizing a mixed-methods approach that combines qualitative expert validation with quantitative assessments of feedback quality and learning outcomes.\",\n  \"empirical_contribution\": \"By conducting a controlled study with high school students, this research generates empirical findings on the impact of LLM-generated hints on programming skills, filling a gap in the literature regarding the scalability and effectiveness of AI-enhanced educational tools in diverse classrooms.\",\n  \"practical_deployment_contribution\": \"The study provides deployment guidelines for the integration of the PythonTutor system in high school curricula, ensuring that educators can effectively implement LLM-generated feedback mechanisms while addressing user experience and trust, thus enhancing the practical applicability of AI in programming education.\"\n}",
+  "contribution_type_router": "The primary contribution type for this proposal is methodological. This fits well with the tension graph, which highlights the need for a structured methodology to integrate pedagogical principles with LLM-generated feedback in programming education. The proposal must emphasize the development and validation of the PPE-LLM framework as a robust methodology for enhancing feedback mechanisms, ensuring scalability and effectiveness in diverse educational contexts. It should avoid becoming overly focused on the technical aspects of the PythonTutor system without addressing the theoretical underpinnings and empirical validation of the proposed methodologies.",
+  "phd_contribution_design": "This research proposes the development and validation of the PPE-LLM framework, a structured methodology for integrating pedagogical principles with LLM-generated feedback in programming education. The mechanism-level claim is that LLM-generated hints, through improved feedback quality, will enhance programming skills among high school students, thereby providing a new understanding of AI's role in educational contexts. Existing literature lacks a systematic approach to evaluate the effectiveness and scalability of LLM applications in diverse educational settings. The falsifiable claim is that students using the PythonTutor system will show significantly greater improvements in programming skills compared to those receiving traditional instruction. The strongest baseline for this claim will be a control group receiving traditional teaching methods without LLM integration. Evidence supporting this claim will include statistical analyses of pre- and post-test results, alongside qualitative feedback on the perceived quality of hints. A negative or null result would indicate that the PPE-LLM framework does not effectively mediate learning outcomes, suggesting a need for further refinement of the methodology or questioning the efficacy of LLM-generated feedback in educational contexts.",
+  "pre_proposal_critique": "The proposed contribution design may struggle to achieve an 85+ PhD-level score due to several critical weaknesses. First, the novelty of the PPE-LLM framework is questionable, as it lacks a clear differentiation from existing methodologies; the proposal must explicitly articulate how it surpasses current frameworks in practical application. Second, the theoretical grounding is weak, with insufficient integration of constructivist learning theories; the proposal should enhance its theoretical framework by incorporating relevant literature that supports the mechanisms of LLM-generated feedback. Third, the baseline comparison with traditional instruction is inadequate, as it relies on a limited sample size and lacks robust statistical power; the proposal must include a detailed plan for a larger-scale study with diverse participant demographics to strengthen its claims. Addressing these objections will significantly bolster the proposal's rigor and credibility.",
+  "failure_analysis": "{\n  \"risks\": [\n    {\n      \"failure_mode\": \"LLM-generated feedback inaccuracies\",\n      \"risk\": \"Inaccurate or misleading hints may confuse students, leading to poor learning outcomes.\",\n      \"mitigation_strategy\": \"Implement a robust validation process involving expert review of LLM outputs before deployment.\"\n    },\n    {\n      \"failure_mode\": \"Scalability issues\",\n      \"risk\": \"The PPE-LLM framework may not perform well across diverse educational settings.\",\n      \"mitigation_strategy\": \"Conduct pilot studies in varied contexts to assess adaptability and make necessary adjustments.\"\n    },\n    {\n      \"failure_mode\": \"Low student engagement\",\n      \"risk\": \"Students may not interact with PythonTutor effectively, leading to insufficient data.\",\n      \"mitigation_strategy\": \"Incorporate gamification elements and regular check-ins to maintain student interest and participation.\"\n    },\n    {\n      \"failure_mode\": \"Ethical concerns regarding data privacy\",\n      \"risk\": \"Collecting student data may raise privacy issues and ethical concerns.\",\n      \"mitigation_strategy\": \"Ensure compliance with ethical guidelines and obtain informed consent from participants and guardians.\"\n    },\n    {\n      \"failure_mode\": \"Negative interpretations of results\",\n      \"risk\": \"Results may be misinterpreted as evidence against LLM efficacy if no significant differences are found.\",\n      \"mitigation_strategy\": \"Clearly communicate the study's limitations and the role of confounding variables in the analysis.\"\n    },\n    {\n      \"failure_mode\": \"Data sparsity\",\n      \"risk\": \"Insufficient data may hinder the ability to draw meaningful conclusions.\",\n      \"mitigation_strategy\": \"Increase sample size and ensure diverse participant recruitment to enhance data richness.\"\n    },\n    {\n      \"failure_mode\": \"Trust issues with LLM feedback\",\n      \"risk\": \"Students may distrust LLM-generated hints, impacting their learning experience.\",\n      \"mitigation_strategy\": \"Provide transparency about how LLM feedback is generated and involve students in the validation process.\"\n    }\n  ]\n}",
+  "bad_proposal_pattern_detector": "The proposal exhibits several bad patterns that could limit its score. First, it presents a generic gap by not clearly articulating how the PPE-LLM framework significantly differs from existing methodologies, which undermines its novelty claim. Additionally, the method-first approach is evident as the proposal focuses heavily on the PythonTutor system without sufficiently grounding its theoretical framework in constructivist learning theories. The baseline comparison is weak due to reliance on a limited sample size, which raises concerns about generalizability. To improve the proposal, it should explicitly differentiate the PPE-LLM framework from existing methodologies, incorporate relevant theoretical literature, and outline a detailed plan for a larger-scale study with diverse participants. Addressing these issues will enhance the proposal's rigor and credibility.",
+  "evidence_claim_alignment": "The proposal's claim regarding the literature gap is strongly supported by Paper P1, which emphasizes the need for systematic methodologies in integrating LLM-generated feedback. The mechanism claim that LLM-generated hints will enhance programming skills is weakly supported; while Paper P2 shows significant learning gains, the small sample size limits generalizability. The novelty of the PPE-LLM framework is well-grounded in the retrieved literature, particularly in its structured approach to prompt engineering. However, the method feasibility claim should be hedged, as the current findings from Paper P1 are preliminary and require expert validation. The baseline comparison with traditional methods is adequately supported by the evidence from Paper P2, but the proposal should specify the limitations of the pilot study's sample size. Overall, the proposal should narrow the mechanism claim to reflect the need for further validation and cite evidence from both P1 and P2 to strengthen its assertions.",
+  "proposal_logic_graph": {
+    "evidence_to_gap": "Strong; evidence notes highlight the need for structured methodologies in integrating LLM-generated feedback, directly supporting the identified gap.",
+    "tension_to_problem": "Yes; the research problem arises from the tension between theoretical advancements in LLM integration and practical applicability in educational settings.",
+    "problem_validity": "Yes; the validity check confirms the research question is non-trivial, testable, and relevant for PhD-level research.",
+    "contribution_type_alignment": "Yes; the methodological contribution aligns with the research question, mechanism, method, and evaluation.",
+    "domain_to_method": "Yes; the mixed-methods approach is appropriate for the educational technology domain.",
+    "concept_to_metric": "Yes; core concepts are operationally defined and measured appropriately through tests and surveys.",
+    "feasibility_to_method": "Yes; the method is feasible given the access to LLMs, data requirements, and participant needs outlined.",
+    "scope_to_gap": "Yes; the study scope is specific enough to address the identified gap in LLM feedback mechanisms.",
+    "gap_to_question": "The gap leads to the research question by emphasizing the need for effective feedback mechanisms in programming education.",
+    "question_to_hypothesis": "The question leads to the hypothesis by positing that PythonTutor's implementation will enhance programming skills through improved feedback.",
+    "hypothesis_to_methodology": "The methodology tests the hypothesis through controlled studies comparing learning outcomes between PythonTutor and traditional methods.",
+    "methodology_to_evaluation": "The planned evaluation answers the research question by assessing programming skills and feedback quality through pre- and post-tests and surveys.",
+    "contribution_to_test": "Yes; the PhD contribution design is tested through the methodology and evaluation processes outlined.",
+    "reviewer_attack_to_repair": "Yes; the final proposal addresses the strongest pre-proposal objections by clarifying novelty and theoretical grounding.",
+    "bad_pattern_repair": "Yes; the proposal avoids generic gaps and method-first approaches by clearly articulating the unique contributions of the PPE-LLM framework.",
+    "evidence_claim_alignment": "Yes; core claims are supported by retrieved evidence, and the mechanism claim is appropriately narrowed.",
+    "weak_links": []
+  },
+  "proposal": "This research investigates the impact of the PythonTutor system, which utilizes Large Language Model (LLM)-generated hints, on the programming skills and feedback quality of high school students compared to traditional instructional methods over one academic semester. The study addresses a significant gap in the literature regarding the systematic validation of LLM-generated feedback mechanisms in programming education, particularly the need for structured methodologies like the Programming Pedagogy Enhanced by Large Language Models (PPE-LLM) framework. Existing studies, while demonstrating the potential of LLMs, often lack comprehensive evaluations and expert validation, underscoring the urgency of this research. The research question focuses on how the implementation of PythonTutor affects students' programming skills and feedback quality, with the hypothesis positing that students using PythonTutor will show significantly greater improvements in programming skills than those receiving traditional instruction, mediated by the quality of feedback received. Constructs will be operationalized through pre- and post-tests for programming skills and mid-semester surveys for feedback quality, ensuring alignment with the proposed theoretical mechanism where feedback quality enhances learning outcomes. The methodology will employ a controlled study design with a robust baseline comparison against traditional instruction, incorporating statistical analyses to ensure validity and reliability. This study's contributions are theoretical, by advancing constructivist learning theories through the integration of LLM-generated feedback, methodological, by providing a validated framework for evaluating LLM applications in education, and practical, by offering guidelines for implementing PythonTutor in diverse educational settings. Key limitations include potential inaccuracies in LLM-generated feedback and the challenge of generalizability due to sample size, which will be mitigated through careful participant recruitment and expert validation processes.",
+  "draft_proposal": "The implementation of the PythonTutor system utilizing LLM-generated hints will significantly enhance the programming skills and feedback quality of high school students compared to traditional instructional methods over one academic semester. This research addresses the core gap of a lack of systematic methodologies for validating the effectiveness and scalability of LLM-generated feedback in diverse educational contexts, amidst the literature tension between the structured methodologies proposed by the PPE-LLM framework and the limited real-world evaluations of systems like PythonTutor. The study will operationalize the measurement of programming skills through pre- and post-tests, while feedback quality will be assessed via mid-semester surveys, establishing a robust evaluation framework. The falsifiable hypothesis posits that students using the PythonTutor system will show significantly greater improvements in programming skills compared to those receiving traditional instruction, with the control group receiving traditional teaching methods without LLM integration serving as the strongest baseline for comparison. A negative result would suggest that the PPE-LLM framework does not effectively mediate learning outcomes, indicating a need for further refinement or questioning the efficacy of LLM-generated feedback. To avoid the score-limiting risk of perceived lack of generalizability due to small sample sizes, the proposal must include a detailed validation plan for the PPE-LLM framework in real-world educational settings, while avoiding overemphasis on technical aspects of the PythonTutor system without addressing theoretical underpinnings.",
+  "proposal_critique": {
+    "gap_stage": {
+      "gap_validity": "The gap is valid as it addresses the integration of LLMs in programming education, but it lacks specificity regarding how existing methodologies fail to meet educational needs.",
+      "literature_grounding": "The literature grounding is somewhat weak; while it references relevant studies, it does not sufficiently detail how these studies inform the proposed gap.",
+      "meaningfulness": "The gap is meaningful as it pertains to enhancing educational methodologies, but it could be framed more compellingly to emphasize its urgency and relevance.",
+      "already_solved_risk": "There is a risk that the gap has been partially addressed by existing frameworks like PythonTutor, which may undermine the need for the proposed research."
+    },
+    "scholarly_positioning_stage": {
+      "comparative_synthesis": "The proposal summarizes prior work but lacks a critical comparison that highlights how the proposed research builds on or diverges from existing studies.",
+      "unresolved_tensions": "Unresolved tensions are mentioned but not explored in depth; the proposal should articulate specific conflicts in the literature that justify the need for this research.",
+      "positioning_quality": "The positioning quality is moderate; it identifies relevant literature but does not convincingly argue why the proposed approach is necessary."
+    },
+    "domain_routing_stage": {
+      "domain_fit": "The domain fits well within educational technology, particularly in programming education.",
+      "methodology_template_fit": "The mixed-methods approach is appropriate for the research domain, allowing for both qualitative and quantitative insights.",
+      "template_transfer_risk": "There is minimal risk of inappropriate template transfer, as the methodology aligns with educational research standards."
+    },
+    "research_scope_stage": {
+      "scope_specificity": "The scope is specific in targeting high school programming education, but it could benefit from clearer definitions of the intervention and control conditions.",
+      "population_or_task_definition": "The population is defined as high school students, but the specific programming tasks should be detailed to enhance clarity.",
+      "intervention_and_comparison_definition": "The intervention (PythonTutor) and comparison (traditional instruction) are defined, but more details on the instructional methods used in the control group are needed.",
+      "outcome_definition": "The outcomes are defined but could be more specific in terms of the metrics used to assess programming skills and feedback quality."
+    },
+    "concept_definition_stage": {
+      "technical_term_clarity": "Technical terms are defined, but some concepts like 'interpretability' and 'trust' could use more operational clarity.",
+      "implementation_specificity": "The proposal lacks specificity regarding how the concepts will be implemented in practice, particularly in relation to the LLM.",
+      "level_of_analysis_clarity": "The level of analysis is clear, but the proposal should ensure that all constructs are consistently defined at the same analytical level."
+    },
+    "technical_feasibility_stage": {
+      "model_access": "Access to an open-source LLM is feasible, but reliance on hidden-state extraction may pose challenges depending on the model used.",
+      "data_and_compute_requirements": "The data and compute requirements are realistic, but the proposal should specify the type of datasets needed for evaluation.",
+      "human_or_multilingual_resources": "Human participants are necessary, and the proposal must ensure ethical approval is obtained; multilingual validation is not mentioned.",
+      "feasible_adjustments": "If model access is limited, the proposal should outline alternative methods for validating the PPE-LLM framework."
+    },
+    "question_stage": {
+      "researchability": "The research question is clear and researchable, focusing on the impact of PythonTutor on programming skills.",
+      "scope_appropriateness": "The scope is appropriate for a PhD-level study, addressing a significant educational challenge.",
+      "variable_clarity": "Variables are defined, but the proposal should ensure clarity on how each will be measured and analyzed."
+    },
+    "theoretical_mechanism_stage": {
+      "mechanism_quality": "The theoretical mechanism is outlined but lacks depth; it should better explain why LLM-generated hints would lead to improved outcomes.",
+      "theoretical_framing": "The theoretical framing is based on constructivist learning theories, but it could be strengthened with more supporting literature.",
+      "assumption_transparency": "Assumptions are mentioned but need to be explicitly stated and justified within the context of the research."
+    },
+    "hypothesis_stage": {
+      "falsifiability": "The hypothesis is falsifiable, but it should be more explicitly linked to the operational definitions of the constructs.",
+      "mechanism_grounding": "The grounding of the hypothesis in the proposed mechanism is weak; it should clarify how feedback quality mediates the relationship.",
+      "measurable_outcome": "Measurable outcomes are identified, but the proposal should ensure they are aligned with the research question and hypothesis."
+    },
+    "operationalization_causal_stage": {
+      "construct_operationalization": "Operationalization is outlined, but each construct should have a clearly defined measurement instrument.",
+      "metric_level_alignment": "Metrics align with the level of analysis, but the proposal should ensure that all constructs are measured consistently.",
+      "causal_identification": "Causal pathways are suggested but need to be more explicitly defined, particularly regarding mediators and confounds.",
+      "confound_awareness": "Confounds are acknowledged, but the proposal should detail how they will be controlled in the analysis.",
+      "claim_boundaries": "Claim boundaries are mentioned but should be more explicitly stated to clarify the limits of the study's conclusions."
+    },
+    "methodology_stage": {
+      "baseline_validity": "The baseline comparison is appropriate, but the proposal should ensure that it is robust enough to support the claims.",
+      "metric_validity": "Metrics are valid, but the proposal should provide justification for their selection and relevance.",
+      "statistical_or_evaluation_validity": "Statistical methods are mentioned, but the proposal should detail how they will ensure validity and reliability.",
+      "reproducibility": "The proposal should outline steps to ensure reproducibility, particularly in data collection and analysis.",
+      "confound_control": "Confound control measures are mentioned but need to be more detailed to ensure rigor.",
+      "risk_analysis": "Risk analysis is present, but the proposal should expand on how risks will be monitored and mitigated throughout the study."
+    },
+    "novelty_stage": {
+      "theoretical_novelty": "The theoretical contribution is present but could be more clearly articulated to emphasize its significance.",
+      "methodological_novelty": "The methodological contribution is noted, but the proposal should specify how it differs from existing approaches.",
+      "practical_novelty": "Practical contributions are mentioned, but the proposal should provide more concrete guidelines for implementation.",
+      "derivativeness_risk": "There is a risk of derivativeness; the proposal should clearly differentiate its contributions from existing literature."
+    },
+    "failure_analysis_stage": {
+      "failure_modes": "Failure modes are identified, but the proposal should provide more depth on how these risks will be monitored.",
+      "limitation_depth": "Limitations are acknowledged, but the proposal should ensure they are explicitly stated and addressed.",
+      "risk_mitigation": "Mitigation strategies are present but need to be more detailed to demonstrate preparedness for potential issues."
+    },
+    "proposal_stage": {
+      "contribution_clarity": "The contribution is somewhat clear, but it needs to be articulated more explicitly to highlight its significance.",
+      "novelty_type": "methodological",
+      "coherence": "The proposal is coherent but could benefit from tighter integration of its various components.",
+      "limitation_awareness": "Awareness of limitations is present but should be more explicitly stated throughout the proposal.",
+      "academic_communication": "The academic communication is generally clear but could be improved with more precise language and structure."
+    },
+    "cross_stage_alignment": {
+      "gap_to_question": "The gap leads to the question, but the connection could be made more explicit.",
+      "question_to_hypothesis": "The question leads to the hypothesis, but the hypothesis should be more closely tied to the operational definitions.",
+      "hypothesis_to_method": "The hypothesis is testable by the method, but the proposal should ensure that all constructs are adequately measured.",
+      "method_to_evaluation": "The method is designed to evaluate the question, but the proposal should clarify how the evaluation will be conducted."
+    },
+    "revision_plan": "Revise the gap stage to clearly articulate the significance and urgency of the proposed research. Strengthen the scholarly positioning by providing a critical comparison of existing literature. Ensure that all constructs are operationally defined and measurable, and clarify the theoretical mechanism linking the independent and dependent variables."
+  },
+  "evaluation": {
+    "clarity": 4,
+    "logic": 4,
+    "novelty": 4,
+    "feasibility": 3,
+    "literature_alignment": 4,
+    "phd_level_quality": 3,
+    "presentation": 4,
+    "weighted_total": 70.0,
+    "rubric_scores": [
+      {
+        "criterion": "Research Clarity & Problem Definition",
+        "weight": 15,
+        "score": 12.0,
+        "level": "12-13: strong and clear research framing with minor conceptual weaknesses",
+        "justification": "The proposal clearly identifies a relevant research problem regarding the integration of LLMs in programming education and articulates the need for structured methodologies. However, the operational definitions of key concepts such as 'feedback quality' and 'programming skills' could be more precise. Major weaknesses: The proposal lacks detailed operationalization of constructs and does not sufficiently define the boundaries of the research problem, particularly in terms of the specific educational contexts it aims to address. Next band requirements: To move into the next score band, the proposal needs to provide clearer operational definitions for key concepts and establish more precise research boundaries."
+      },
+      {
+        "criterion": "Logical Coherence & Multi-Stage Reasoning",
+        "weight": 15,
+        "score": 11.0,
+        "level": "9-11: generally connected but some weak transitions or unsupported assumptions",
+        "justification": "The proposal presents a logical flow from problem identification to hypothesis formulation. However, the assumptions regarding the effectiveness of LLM-generated feedback are not sufficiently justified, and the causal claims lack robust empirical backing. Major weaknesses: There are gaps in the reasoning connecting the proposed methodology to the stated hypothesis, particularly regarding how feedback quality will be measured and its expected impact on learning outcomes. Next band requirements: Strengthening the justification for causal claims and providing a more detailed explanation of how the evaluation will test the stated hypothesis would improve coherence."
+      },
+      {
+        "criterion": "Novelty & Research Contribution",
+        "weight": 20,
+        "score": 14.0,
+        "level": "12-14: moderate novelty but partially derivative",
+        "justification": "The proposal introduces the PPE-LLM framework, which shows potential for conceptual novelty in integrating pedagogical principles with LLM-generated feedback. However, it does not sufficiently differentiate itself from existing methodologies in the literature. Major weaknesses: The novelty claim is undermined by a lack of clear differentiation from existing frameworks and insufficient exploration of how this research advances understanding in the field. Next band requirements: To achieve a higher score, the proposal must clearly articulate how the PPE-LLM framework surpasses existing methodologies and provide a more substantial theoretical contribution."
+      },
+      {
+        "criterion": "Feasibility & Experimental Design",
+        "weight": 20,
+        "score": 12.0,
+        "level": "12-14: feasible but methodologically incomplete",
+        "justification": "The proposed mixed-methods approach is generally feasible, but the design lacks detail regarding sample size justification and potential confounding variables. Major weaknesses: The proposal does not adequately address the robustness of the evaluation design or the handling of confounds, particularly in relation to user experience and trust. Next band requirements: Providing a more detailed plan for sample size and addressing potential confounding variables would enhance the methodological rigor."
+      },
+      {
+        "criterion": "Literature Alignment & Scholarly Positioning",
+        "weight": 15,
+        "score": 11.0,
+        "level": "9-11: relevant literature used but somewhat surface-level",
+        "justification": "The proposal engages with relevant literature but lacks depth in critical synthesis and comparative analysis. It identifies a gap but does not sufficiently articulate why existing work is inadequate. Major weaknesses: The literature review is somewhat superficial and does not adequately situate the proposed research within broader academic debates. Next band requirements: A deeper engagement with prior work, including a critical analysis of competing approaches and unresolved tensions, would strengthen scholarly positioning."
+      },
+      {
+        "criterion": "PhD-Level Academic Depth",
+        "weight": 10,
+        "score": 6.0,
+        "level": "5-6: strong master-level but limited theoretical depth",
+        "justification": "The proposal demonstrates some theoretical sophistication but lacks depth in discussing the mechanisms by which LLM-generated feedback is expected to improve learning outcomes. Major weaknesses: There is insufficient discussion of limitations, failure cases, and broader implications of the research, which detracts from its academic depth. Next band requirements: Incorporating a more thorough discussion of theoretical mechanisms and limitations would elevate the proposal's academic rigor."
+      },
+      {
+        "criterion": "Presentation & Academic Communication",
+        "weight": 5,
+        "score": 4.0,
+        "level": "4: strong academic communication",
+        "justification": "The proposal is generally well-structured and clear, but some areas could benefit from improved precision and conciseness. Major weaknesses: Certain terminologies are used imprecisely, and there are instances of redundancy that affect overall readability. Next band requirements: Enhancing clarity and precision in terminology and reducing redundancy would improve the overall presentation quality."
+      }
+    ],
+    "comments": "Total score: 70.0/100. Academic level: Master's-level. Major strengths: Addresses a relevant and timely research problem.; Introduces the PPE-LLM framework with potential for pedagogical advancement. Major weaknesses: Lacks clarity in operational definitions and research boundaries.; Insufficient justification for causal claims and methodological rigor. Required improvements for true PhD-level quality: Enhance operational definitions and clarify research boundaries.; Strengthen the justification for causal claims and provide a more detailed evaluation design.; Deepen engagement with literature and articulate the novelty of contributions more clearly. Final verdict: The proposal demonstrates some potential for PhD-level research but currently lacks the depth, rigor, and clarity necessary for a strong academic contribution."
+  },
+  "baseline": null,
+  "group_selection": null,
+  "embedding_analysis": {
+    "retrieval_reranking": [
+      {
+        "original_index": 4,
+        "title": "WIP: A Pedagogical Prompt Engineering Framework for LLM-Based Feedback in Higher Education (PPE-LLM)",
+        "similarity": 0.7042
+      },
+      {
+        "original_index": 5,
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "similarity": 0.6505
+      },
+      {
+        "original_index": 3,
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "similarity": 0.6029
+      },
+      {
+        "original_index": 2,
+        "title": "Cinema, Fermi Problems, & General Education",
+        "similarity": 0.2837
+      },
+      {
+        "original_index": 1,
+        "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+        "similarity": 0.2625
+      }
+    ],
+    "gap_validation": {
+      "label": "research gap",
+      "top_papers": [
+        {
+          "paper_index": 1,
+          "title": "WIP: A Pedagogical Prompt Engineering Framework for LLM-Based Feedback in Higher Education (PPE-LLM)",
+          "similarity": 0.7302
+        },
+        {
+          "paper_index": 3,
+          "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+          "similarity": 0.6657
+        },
+        {
+          "paper_index": 2,
+          "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+          "similarity": 0.5626
+        }
+      ],
+      "max_similarity": 0.7302,
+      "mean_similarity": 0.5153
+    },
+    "methodology_citation_support": {
+      "label": "methodology",
+      "top_papers": [
+        {
+          "paper_index": 3,
+          "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+          "similarity": 0.733
+        },
+        {
+          "paper_index": 1,
+          "title": "WIP: A Pedagogical Prompt Engineering Framework for LLM-Based Feedback in Higher Education (PPE-LLM)",
+          "similarity": 0.6719
+        },
+        {
+          "paper_index": 2,
+          "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+          "similarity": 0.5414
+        }
+      ],
+      "max_similarity": 0.733,
+      "mean_similarity": 0.5137
+    }
+  },
+  "metrics": {
+    "condition": "multi_stage_with_retrieval",
+    "model": "gpt-4o-mini",
+    "temperature": 0.3,
+    "retrieval_query": "LLM-based feedback generation for programming education",
+    "retrieval_snapshot_id": "20260901T112045Z-llm-based-feedback-generation-for-programming-education-5",
+    "latency_ms": 112120,
+    "prompt_tokens": 67220,
+    "completion_tokens": 9109,
+    "total_tokens": 76329,
+    "json_valid": true,
+    "required_field_completeness": 0.96,
+    "failed_requests": 0,
+    "retry_count": 0,
+    "fallback_reason": null
+  }
+}

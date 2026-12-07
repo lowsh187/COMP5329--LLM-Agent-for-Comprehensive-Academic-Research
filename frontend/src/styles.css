@@ -624,6 +624,53 @@ td {
   margin-top: 14px;
 }
 
+.paper-links {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.batch-conditions {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #dbe4ec;
+  border-radius: 8px;
+}
+
+.paper-links a {
+  overflow-wrap: anywhere;
+}
+
+.intermediate-outputs,
+.intermediate-category {
+  border: 1px solid #dbe4ec;
+  border-radius: 8px;
+  background: #ffffff;
+  min-width: 0;
+}
+
+.intermediate-outputs > summary,
+.intermediate-category > summary {
+  padding: 14px 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.intermediate-outputs summary:focus-visible {
+  outline: 2px solid #2874b5;
+  outline-offset: 2px;
+}
+
+.intermediate-content {
+  display: grid;
+  gap: 16px;
+  padding: 0 16px 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .spin {
   animation: spin 0.9s linear infinite;
 }
@@ -651,4 +698,10 @@ td {
   .content {
     min-height: 420px;
   }
+}
+.saved-artifact {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 36rem;
+  overflow: auto;
 }

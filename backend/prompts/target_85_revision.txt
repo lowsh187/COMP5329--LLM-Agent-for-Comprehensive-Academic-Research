@@ -85,6 +85,7 @@ Final revision goal:
 Revise the proposal so it is more likely to score 85 or above under a strict PhD-level rubric. Do not merely polish wording. Use the rubric diagnosis above as the primary repair plan. Prioritize the lowest-scoring dimensions first, then preserve already strong dimensions.
 
 Target-85 requirements:
+- Repair at most two blocking defects from the diagnosis. Preserve the rest of the proposal and its required content.
 - Make the concrete novelty explicit: what is new, why prior work is insufficient, and what scientific understanding changes if the project succeeds.
 - Tie the gap to retrieved literature through unresolved limitations, tensions, missing comparisons, or weak evaluation practice.
 - Strengthen the theoretical or mechanistic explanation for why the proposed intervention, model, framework, or system should work.

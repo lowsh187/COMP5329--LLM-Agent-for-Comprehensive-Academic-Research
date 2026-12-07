@@ -1,6 +1,8 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field, model_validator
+
+from app.paper_ids import normalize_arxiv_id, normalize_doi
 
 ExperimentCondition = Literal[
     "baseline_with_retrieval",
@@ -17,16 +19,65 @@ IndependentExperimentCondition = Literal[
 ]
 
 
-class ResearchRequest(BaseModel):
+class ModelOptions(BaseModel):
+    fulltext_mode: Literal["abstract", "auto"] = "auto"
+    retrieval_mode: Literal["reuse", "refresh", "frozen"] = "reuse"
+    retrieval_snapshot_id: str | None = Field(default=None, min_length=1, max_length=200)
+    generation_model: str | None = Field(default=None, min_length=1, max_length=200)
+    embedding_model: str | None = Field(default=None, min_length=1, max_length=200)
+    reviewer_model: str | None = Field(default=None, min_length=1, max_length=200)
+    temperature: float | None = Field(default=None, ge=0, le=2, allow_inf_nan=False)
+    output_language: Literal["auto", "zh", "en"] = "auto"
+
+    @model_validator(mode="after")
+    def frozen_retrieval_requires_snapshot(self):
+        if self.retrieval_mode == "frozen" and not self.retrieval_snapshot_id:
+            raise ValueError("Frozen retrieval requires a snapshot ID")
+        return self
+
+
+class ResearchRequest(ModelOptions):
+    allow_external_expansion: bool = True
+    tool_protocol: Literal["auto", "native", "json"] = "auto"
+    execution_mode: Literal["workflow", "autonomous"] = "workflow"
+    retrieval_pool_group: str | None = Field(default=None, max_length=128)
     topic: str = Field(..., min_length=3, max_length=500)
     max_papers: int = Field(default=5, ge=1, le=10)
     condition: ExperimentCondition = "multi_stage_with_retrieval"
-    prompt_profile: str = "default"
-    pipeline_mode: str = "full"
-    attention_guidance: str | None = None
+    prompt_profile: str = Field(default="default", max_length=100)
+    pipeline_mode: str = Field(default="full", max_length=100)
+    attention_guidance: str | None = Field(default=None, max_length=8000)
     target_revision: bool = False
-    experiment_id: str | None = None
+    experiment_id: str | None = Field(default=None, max_length=128)
     run_index: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def validate_autonomous_mode(self):
+        if self.execution_mode == "autonomous" and (
+            self.condition != "multi_stage_with_retrieval" or self.experiment_id or self.target_revision
+        ):
+            raise ValueError("Autonomous mode requires a standalone literature-enhanced task without target-score revision")
+        return self
+
+
+class BatchExperimentRequest(ModelOptions):
+    topics: list[str] = Field(min_length=1, max_length=20)
+    conditions: list[IndependentExperimentCondition] = Field(
+        default_factory=lambda: ["multi_stage_with_retrieval"], min_length=1, max_length=4,
+    )
+    repeats: int = Field(default=1, ge=1, le=5)
+    max_papers: int = Field(default=5, ge=1, le=10)
+
+    @model_validator(mode="after")
+    def validate_batch(self) -> "BatchExperimentRequest":
+        self.topics = [topic.strip() for topic in self.topics]
+        if any(not 3 <= len(topic) <= 500 for topic in self.topics):
+            raise ValueError("Each topic must contain 3 to 500 characters")
+        if len(set(self.topics)) != len(self.topics) or len(set(self.conditions)) != len(self.conditions):
+            raise ValueError("Topics and conditions must be distinct")
+        if len(self.topics) * len(self.conditions) * self.repeats > 100:
+            raise ValueError("A batch supports at most 100 tasks")
+        return self
 
 
 class Paper(BaseModel):
@@ -36,6 +87,29 @@ class Paper(BaseModel):
     published: str | None = None
     url: str
     source: str = "Unknown"
+    doi: str | None = None
+    arxiv_id: str | None = None
+    full_text_url: str | None = None
+    full_text_license: str | None = None
+    is_open_access: bool | None = None
+
+    @model_validator(mode="after")
+    def normalize_identifiers(self) -> "Paper":
+        self.doi = normalize_doi(self.doi or "") or normalize_doi(self.url)
+        self.arxiv_id = normalize_arxiv_id(self.arxiv_id or "") or normalize_arxiv_id(self.url)
+        return self
+
+    @computed_field
+    @property
+    def evidence_scope(self) -> Literal["metadata_only", "abstract"]:
+        abstract = self.abstract.strip()
+        if (
+            self.source == "Local fallback"
+            or not abstract
+            or abstract.casefold().startswith("abstract was not available from ")
+        ):
+            return "metadata_only"
+        return "abstract"
 
 
 class LiteratureTheme(BaseModel):
@@ -47,8 +121,12 @@ class LiteratureTheme(BaseModel):
 
 
 class EvidenceNote(BaseModel):
-    paper_id: str
+    paper_id: str | None
     title: str
+    unbound_reason: str | None = None
+    source_excerpt: str | None = None
+    abstract_start: int | None = None
+    abstract_end: int | None = None
     problem: str = ""
     method: str = ""
     evidence: str = ""
@@ -82,6 +160,83 @@ class BaselineResult(BaseModel):
     evaluation: Evaluation | None = None
 
 
+class ClaimEvidence(BaseModel):
+    claim: str
+    status: Literal["supported", "needs_verification"]
+    paper_id: str | None = None
+    excerpt: str | None = None
+    abstract_start: int | None = None
+    abstract_end: int | None = None
+    evidence_scope: Literal["abstract", "fulltext"] = "abstract"
+    fulltext_chunk_id: str | None = None
+    page: int | None = None
+    source_start: int | None = None
+    source_end: int | None = None
+    page_end: int | None = None
+    source_spans: list[dict[str, Any]] = Field(default_factory=list)
+    source_located: bool = False
+    quote_matched: bool = False
+    semantic_reviewed: bool = False
+    semantic_support: bool | None = None
+    human_verified: bool = False
+
+
+ClaimType = Literal["literature_fact", "inference", "hypothesis", "proposed_design"]
+ClaimVerdict = Literal["supported", "contradicted", "insufficient", "not_applicable"]
+ClaimAuditStatus = Literal["completed", "unavailable"]
+
+
+class ClaimSourceLocation(BaseModel):
+    paper_id: str
+    paper_version_id: str
+    scope: Literal["abstract", "fulltext"]
+    excerpt: str
+    start: int | None = None
+    end: int | None = None
+    chunk_id: str | None = None
+    page: int | None = None
+    page_end: int | None = None
+    source_spans: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ClaimLedgerEntry(BaseModel):
+    claim: str
+    claim_type: ClaimType
+    verdict: ClaimVerdict
+    proposal_start: int
+    proposal_end: int
+    source: ClaimSourceLocation | None = None
+
+
+class ClaimLedger(BaseModel):
+    version: Literal["claim-ledger-v1"] = "claim-ledger-v1"
+    audit_status: ClaimAuditStatus
+    review_method: Literal["model_with_source_validation"] = "model_with_source_validation"
+    proposal_sha256: str
+    retrieval_snapshot_id: str | None = None
+    entries: list[ClaimLedgerEntry] = Field(default_factory=list)
+
+
+class LLMCallMetrics(BaseModel):
+    provider: str | None = None
+    requested_model: str | None = None
+    stage: str
+    operation: Literal["completion", "embedding"]
+    model: str
+    latency_ms: int = 0
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    total_tokens: int | None = None
+    retry_count: int | None = None
+    finish_reason: str | None = None
+    error_type: str | None = None
+    response_error: str | None = None
+    response_json_type: str | None = None
+    response_normalization: str | None = None
+    response_schema: bool = False
+    http_status: int | None = None
+
+
 class RunMetrics(BaseModel):
     condition: ExperimentCondition
     model: str
@@ -97,9 +252,17 @@ class RunMetrics(BaseModel):
     failed_requests: int = 0
     retry_count: int = 0
     fallback_reason: str | None = None
+    llm_calls: list[LLMCallMetrics] = Field(default_factory=list)
+
+
+DeliveryStatus = Literal["ready", "limited", "needs_revision"]
 
 
 class ResearchResult(BaseModel):
+    delivery_status: DeliveryStatus | None = None
+    agent_execution: dict[str, Any] | None = None
+    execution_config: dict[str, Any] | None = None
+    run_id: str | None = None
     experiment_id: str | None = None
     run_index: int | None = None
     topic: str
@@ -109,6 +272,9 @@ class ResearchResult(BaseModel):
     papers: list[Paper]
     literature_themes: list[LiteratureTheme] = Field(default_factory=list)
     evidence_notes: list[EvidenceNote] = Field(default_factory=list)
+    claim_evidence: list[ClaimEvidence] = Field(default_factory=list)
+    claim_audit_status: ClaimAuditStatus | None = None
+    claim_ledger: ClaimLedger | None = None
     summary: str | None = None
     literature_tension_graph: str | None = None
     scholarly_positioning: str | None = None
@@ -136,11 +302,29 @@ class ResearchResult(BaseModel):
     proposal: str
     draft_proposal: str | None = None
     proposal_critique: dict[str, Any] | None = None
-    evaluation: Evaluation
+    evaluation: Evaluation | None
     baseline: BaselineResult | None = None
     group_selection: dict[str, Any] | None = None
     embedding_analysis: dict[str, Any] | None = None
     metrics: RunMetrics | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def read_legacy_delivery_status(cls, value: Any) -> Any:
+        if not isinstance(value, dict) or "delivery_status" in value:
+            return value
+        execution = value.get("agent_execution")
+        if not isinstance(execution, dict):
+            return value
+        quality = execution.get("report_quality")
+        status = execution.get("delivery_status")
+        if status not in ("ready", "limited", "needs_revision") and isinstance(quality, dict):
+            status = quality.get("status")
+        if status in ("ready", "limited", "needs_revision"):
+            return {**value, "delivery_status": status}
+        if execution.get("completion_status") == "partial":
+            return {**value, "delivery_status": "needs_revision"}
+        return value
 
 
 class ExperimentRequest(BaseModel):

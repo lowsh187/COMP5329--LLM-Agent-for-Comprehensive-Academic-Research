@@ -76,6 +76,7 @@ Stage-aware critique:
 {critique}
 
 Revision requirements:
+- Change at most two blocking defects from the revision plan. Preserve the rest of the proposal and its required content.
 - Strengthen the research gap if the critique identifies weak literature grounding, generic future-work framing, or already-solved risk.
 - Strengthen scholarly positioning by comparing prior approaches, unresolved tensions, and why existing work is insufficient.
 - Correct the methodology family if the domain routing shows clinical, LLM safety, HCI/user trust, ML method development, or policy/ethics needs a different design.

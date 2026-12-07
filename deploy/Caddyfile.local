@@ -1,0 +1,20 @@
+:80 {
+    @research path /api/research/jobs /api/research/jobs/*
+    handle @research {
+        request_body {
+            max_size 32KB
+        }
+        header Cache-Control "no-store"
+        reverse_proxy api:8000
+    }
+
+    handle /api/* {
+        respond 404
+    }
+
+    handle {
+        root * /srv/site
+        try_files {path} /index.html
+        file_server
+    }
+}

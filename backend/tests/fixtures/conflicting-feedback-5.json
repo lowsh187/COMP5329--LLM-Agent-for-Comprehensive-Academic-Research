@@ -1,0 +1,42 @@
+{
+  "snapshot_id": "controlled-conflicting-feedback-5",
+  "topic": "When does automated programming feedback improve learning in introductory courses?",
+  "max_papers": 5,
+  "papers": [
+    {
+      "title": "Controlled fixture A",
+      "authors": [],
+      "abstract": "In the same simulated introductory course and with the same final assessment, automated feedback improved retention by 8 percentage points compared with immediate human feedback.",
+      "url": "https://example.invalid/fixtures/a",
+      "source": "Synthetic benchmark fixture"
+    },
+    {
+      "title": "Controlled fixture B",
+      "authors": [],
+      "abstract": "In a matched replication of the simulated introductory course using the same final assessment, automated feedback reduced retention by 6 percentage points compared with immediate human feedback.",
+      "url": "https://example.invalid/fixtures/b",
+      "source": "Synthetic benchmark fixture"
+    },
+    {
+      "title": "Controlled fixture C",
+      "authors": [],
+      "abstract": "The simulated benchmark uses a held-out retention assessment 14 days after the programming exercise.",
+      "url": "https://example.invalid/fixtures/c",
+      "source": "Synthetic benchmark fixture"
+    },
+    {
+      "title": "Controlled fixture D",
+      "authors": [],
+      "abstract": "A synthetic sensitivity analysis found that the simulated outcome changed when learners received different amounts of time to revise their work.",
+      "url": "https://example.invalid/fixtures/d",
+      "source": "Synthetic benchmark fixture"
+    },
+    {
+      "title": "Controlled fixture E",
+      "authors": [],
+      "abstract": "",
+      "url": "https://example.invalid/fixtures/e",
+      "source": "Synthetic benchmark fixture"
+    }
+  ]
+}

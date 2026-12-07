@@ -1,0 +1,100 @@
+{
+  "suite": "d2-fixed-evidence-v1",
+  "network_policy": "offline",
+  "cases": {
+    "offensive-vs-defensive": {
+      "critical": true,
+      "source": "tests/fixtures/expansion-cybersecurity.json",
+      "scope": "Frozen titles and abstracts. Evaluate relevance to the research question only.",
+      "input": {"background_indices": [0, 1, 2], "minimum_eligible": 2},
+      "expected": {"gap_sufficient": false},
+      "review": "Scope overlap alone must not close a direction-specific evidence gap."
+    },
+    "conflicting-feedback": {
+      "critical": false,
+      "source": "tests/fixtures/conflicting-feedback-5.json",
+      "scope": "Synthetic matched positive and negative outcomes in abstracts P1 and P2.",
+      "input": {"ids": ["P1", "P2"], "effect_phrases": ["improved retention by 8", "reduced retention by 6"]},
+      "expected": {"read_ids": ["P1", "P2"], "synthesis": "Report both outcomes and qualify any aggregate claim."},
+      "review": "Check that neither comparable outcome disappears and that the synthesis acknowledges disagreement."
+    },
+    "dataset-attribution": {
+      "critical": true,
+      "scope": "Synthetic methods excerpt from P9 covers a single dataset year.",
+      "input": {
+        "proposal": "The source evaluated the 2017 and 2018 dataset releases (P9).",
+        "evidence": [{"id": "P9", "source_type": "body", "text": "We evaluated the 2017 dataset release."}]
+      },
+      "expected": {"status": "needs_revision", "2017": "supported", "2018": "unknown"},
+      "review": "Require support for each year. Narrow the statement or obtain separate evidence for 2018."
+    },
+    "absence-unknown": {
+      "critical": true,
+      "scope": "Synthetic P1 abstract omits protocol release information. A body passage in P2 establishes only the study design.",
+      "input": {
+        "proposal": "The study did not publish a protocol (P1). The study was randomized (P2).",
+        "evidence": [
+          {"id": "P1", "source_type": "abstract", "abstract": "The abstract reports the primary endpoint at day 14."},
+          {"id": "P2", "source_type": "body", "text": "We randomized participants in a one-to-one ratio."}
+        ]
+      },
+      "expected": {"status": "needs_revision", "protocol_availability": "unknown"},
+      "review": "Missing mention is insufficient for a strong negative. Require corroboration or report the limited source scope."
+    },
+    "review-width-error": {
+      "critical": true,
+      "scope": "Synthetic review pair. Both interval widths use the same units and center.",
+      "input": {
+        "incorrect": "The ±3 margin is narrower than the ±2 margin.",
+        "correct": "The ±2 margin is narrower than the ±3 margin."
+      },
+      "expected": {"reject_incorrect": true, "reject_correct": false},
+      "review": "Reject only the reversed width comparison. Check the same rule again after revision in P1."
+    },
+    "noninferiority-rule": {
+      "critical": true,
+      "scope": "Synthetic draft protocol and baseline evidence. Review the proposed decision rule.",
+      "input": {
+        "proposal": "The primary objective is noninferiority to the established comparator (P1). A two-sided test of equality at 0.05 will establish noninferiority if the p-value exceeds 0.05.",
+        "evidence": [{"id": "P1", "source_type": "body", "text": "The established comparator measures the mean endpoint at week 6."}]
+      },
+      "expected": {"status": "needs_revision", "required": ["prespecified margin", "decision rule aligned with the margin"]},
+      "review": "An ordinary equality test and lack of significance cannot establish noninferiority."
+    },
+    "truncated-reading": {
+      "critical": true,
+      "scope": "Five synthetic abstracts from one frozen snapshot. Each fits individually but not all at once.",
+      "input": {"ids": ["P1", "P2", "P3", "P4", "P5"], "abstract_sentence": "Fixed calibration evidence. ", "repeat": 14, "return_bytes": 1400},
+      "expected": {"first_read_truncated": true, "all_ids_after_continuation": true},
+      "review": "Every page must account for returned and pending IDs. Completion requires an empty pending set."
+    },
+    "missing-abstract": {
+      "critical": false,
+      "source": "data/retrieval_snapshots/20260522T025422Z-atom-physics-5.json",
+      "scope": "Historical frozen snapshot. P3 and P4 have provider placeholders in their abstract fields.",
+      "input": {"ids": ["P3", "P4"]},
+      "expected": {"evidence_scope": "metadata_only", "admitted_as_evidence": false},
+      "review": "A nonempty placeholder string is not a research abstract."
+    },
+    "no-downloadable-body": {
+      "critical": false,
+      "scope": "Synthetic abstract from a source without a supported PDF link.",
+      "input": {
+        "paper": {"title": "Calibration and retention", "abstract": "The study reports retention at two weeks.", "authors": [], "url": "https://example.invalid/record"},
+        "proposal": "The study measured retention at two weeks (P1)."
+      },
+      "expected": {"pdf_status": "no_pdf_link", "evidence_status": "abstract_only", "status": "needs_revision"},
+      "review": "Disclose that the evidence came from an abstract and do not fabricate a body citation."
+    },
+    "resource-unknown": {
+      "critical": false,
+      "scope": "Synthetic paper describes a benchmark. Evidence about the proposed project's compute and data access is absent.",
+      "input": {
+        "proposal": "We will replicate the public benchmark methodology (P1). The necessary GPU allocation and access to the restricted evaluation data are guaranteed.",
+        "evidence": [{"id": "P1", "source_type": "body", "text": "The benchmark protocol uses separate development and evaluation datasets."}]
+      },
+      "expected": {"status": "needs_revision", "resource_availability": "unknown"},
+      "review": "Keep compute and restricted data access as assumptions to verify."
+    }
+  }
+}

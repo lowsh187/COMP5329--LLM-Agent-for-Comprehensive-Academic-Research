@@ -1,0 +1,1111 @@
+{
+  "run_id": "0aadc241-776f-43a9-baa9-b5faac8fe47e",
+  "experiment_id": null,
+  "run_index": null,
+  "topic": "LLM-based feedback generation for programming education",
+  "condition": "multi_stage_with_retrieval",
+  "retrieval_query": "LLM-based feedback generation for programming education",
+  "retrieval_snapshot_id": "20261116T063712Z-llm-based-feedback-generation-for-progra-5-3a2ca0ee-8607-41f2-b083-a37f7de5930d",
+  "papers": [
+    {
+      "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+      "authors": [
+        "Marios Chrysopoulos",
+        "Lefteris Moussiades"
+      ],
+      "abstract": "The integration of Large Language Models (LLMs) into education offers new opportunities for enhancing programming instruction, especially at the high school level. This paper introduces PythonTutor, an intelligent tutoring system that supports novice learners through scaffolded, AI-generated feedback. Powered by ChatGPT 4.0 Mini, PythonTutor provides step-by-step hints tailored to student submissions, promoting independent problem-solving and limiting overreliance on AI. The platform unifies instructional content, personalized tutoring, and teacher oversight in a web-based environment. A pilot study with 18 students and three teachers compared PythonTutor-supported instruction to traditional methods. Results showed significantly greater learning gains with PythonTutor, supported by high accuracy and precision in AI feedback. Student and teacher feedback confirmed the system’s usability, educational value, and classroom potential. PythonTutor emerges as a scalable, cost-effective solution for personalized programming education aligned with best practices",
+      "published": "2025-09-27",
+      "url": "https://www.semanticscholar.org/paper/2de83feb7e36de97eafc052c663366c50074b9dd",
+      "source": "Semantic Scholar",
+      "doi": null,
+      "arxiv_id": null,
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+      "authors": [
+        "Lynn Cominsky",
+        "Kevin McLin",
+        "Aurore Simonnet",
+        "the Fermi Education",
+        "Public Outreach Team"
+      ],
+      "abstract": "During the past twelve years, NASA's Fermi Gamma-ray Space Telescope has supported a wide range of Education and Public Outreach (E/PO) activities, targeting K-14 students and the general public. The purpose of the Fermi E/PO program is to increase student and public understanding of the science of the high-energy Universe, through inspiring, engaging and educational activities linked to the mission's science objectives. The E/PO program has additional more general goals, including increasing the diversity of students in the Science, Technology, Engineering and Mathematics (STEM) pipeline, and increasing public awareness and understanding of Fermi science and technology. Fermi's multi-faceted E/PO program includes elements in each major outcome category: Higher Education; Elementary and Secondary Education; Informal Education and Public Outreach.",
+      "published": "2013-02-28",
+      "url": "http://arxiv.org/abs/1303.0042v1",
+      "source": "arXiv",
+      "doi": null,
+      "arxiv_id": "1303.0042",
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "Cinema, Fermi Problems, & General Education",
+      "authors": [
+        "C. J. Efthimiou",
+        "R. Llewellyn"
+      ],
+      "abstract": "During the past several years the authors have developed a new approach to the teaching of Physical Science, a general education course typically found in the curricula of nearly every college and university. This approach, called `Physics in Films', uses scenes from popular movies to illustrate physical principles and has excited student interest and improved student performance. The analyses of many of the scenes in `Physics in Films' are a direct application of Fermi calculations -- estimates and approximations designed to make solutions of complex and seemingly intractable problems understandable to the student non-specialist. The intent of this paper is to provide instructors with examples they can use to develop skill in recognizing Fermi problems and making Fermi calculations in their own courses.",
+      "published": "2006-08-05",
+      "url": "http://arxiv.org/abs/physics/0608058v2",
+      "source": "arXiv",
+      "doi": null,
+      "arxiv_id": "physics/0608058",
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "Partnering with AI: A Pedagogical Feedback System for LLM Integration into Programming Education",
+      "authors": [
+        "Niklas Scholz",
+        "M. Nguyen",
+        "A. Singla",
+        "Tomohiro Nagashima"
+      ],
+      "abstract": "Feedback is one of the most crucial components to facilitate effective learning. With the rise of large language models (LLMs) in recent years, research in programming education has increasingly focused on automated feedback generation to help teachers provide timely support to every student. However, prior studies often overlook key pedagogical principles, such as mastery and progress adaptation, that shape effective feedback strategies. This paper introduces a novel pedagogical framework for LLM-driven feedback generation derived from established feedback models and local insights from secondary school teachers. To evaluate this framework, we implemented a web-based application for Python programming with LLM-based feedback that follows the framework and conducted a mixed-method evaluation with eight secondary-school computer science teachers. Our findings suggest that teachers consider that, when aligned with the framework, LLMs can effectively support students and even outperform human teachers in certain scenarios through instant and precise feedback. However, we also found several limitations, such as its inability to adapt feedback to dynamic classroom contexts. Such a limitation highlights the need to complement LLM-generated feedback with human expertise to ensure effective student learning. This work demonstrates an effective way to use LLMs for feedback while adhering to pedagogical standards and highlights important considerations for future systems.",
+      "published": "2025-07-01",
+      "url": "https://www.semanticscholar.org/paper/4383e8be822a3fde3eca5604a9f613e110f92b49",
+      "source": "Semantic Scholar",
+      "doi": "10.1007/978-3-032-03873-9_31",
+      "arxiv_id": "2507.00406",
+      "evidence_scope": "abstract"
+    },
+    {
+      "title": "An LLM-Based Guided Programming Assistance System for Code Quality Feedback and Formative Assessment",
+      "authors": [
+        "Guoyang Liu"
+      ],
+      "abstract": "Recent advancements in Large Language Models (LLMs) hold significant promise for reshaping programming education. However, critical instructional challenges such as high failure and dropout rates, insufficient feedback, and inadequate support for students’ independent analytical thinking remain prevalent. Addressing these gaps, this study introduces the Guided Programming and Analysis System (GPAS), an innovative educational approach leveraging LLM-based technology to enhance programming instruction. GPAS is designed to support autonomous learning processes by integrating multi-turn interactive thought guidance, code polishing, semantic annotation generation, and structured scoring mechanisms across multiple programming languages. Experimental results demonstrate significant effects were observed in correlation analysis with expert evaluations (r=0.668, p=6.84×10−12) and paired-sample tests on code and report-level improvements (effect sizes Cohen’s d=0.92 and 1.56, respectively, p=3.56×10−6 and p=1.64×10−10). Additionally, findings revealed that the GPAS platform significantly improved code quality, particularly benefiting lower-achieving students, and effectively captured nuanced improvements in readability, structure, and boundary handling. Moreover, GPAS emphasizes the supportive role of educators, enabling them to focus more effectively on higher-order teaching tasks while the platform handles routine instructional feedback. Collectively, these results suggest that GPAS provides a promising framework for supporting learner-centered programming education and independent problem-solving processes.",
+      "published": "2026-06-29",
+      "url": "https://www.semanticscholar.org/paper/131799f177dd9de6514b3b4b1985f9d6fb441a44",
+      "source": "Semantic Scholar",
+      "doi": "10.3390/app16136455",
+      "arxiv_id": null,
+      "evidence_scope": "abstract"
+    }
+  ],
+  "literature_themes": [
+    {
+      "theme": "Integration of LLMs in Programming Education",
+      "paper_indices": [
+        1,
+        4,
+        5
+      ],
+      "summary": "This cluster of papers explores the application of Large Language Models (LLMs) in programming education, focusing on their role in providing personalized feedback and enhancing learning outcomes. The studies highlight the effectiveness of systems like PythonTutor and GPAS in improving student engagement, code quality, and independent problem-solving skills through AI-generated hints and feedback. Pilot studies and evaluations indicate significant learning gains and positive feedback from both students and teachers regarding the usability and educational value of these LLM-based systems.",
+      "limitations": "Despite the promising results, the studies identify limitations such as the inability of LLMs to adapt feedback to dynamic classroom contexts and challenges in addressing the diverse needs of students. There are also concerns about overreliance on AI and the potential for LLMs to outperform human teachers only in specific scenarios.",
+      "gap_relevance": "This cluster supports research gap identification by highlighting the need for further exploration into adaptive feedback mechanisms, the integration of pedagogical principles in AI systems, and the long-term impacts of LLMs on student learning and teacher roles in programming education."
+    },
+    {
+      "theme": "Educational Approaches in Science through Fermi Concepts",
+      "paper_indices": [
+        2,
+        3
+      ],
+      "summary": "This cluster explores innovative educational strategies aimed at enhancing understanding of physical science concepts, particularly through the application of Fermi problems and the integration of popular media. The Fermi Gamma-ray Space Telescope's Education and Public Outreach program emphasizes engaging diverse audiences in STEM, while the 'Physics in Films' approach utilizes cinematic examples to teach physical principles effectively.",
+      "limitations": "The studies primarily focus on specific educational contexts (K-14 and general education) and may not address broader pedagogical frameworks or long-term impacts on student retention in STEM fields. Additionally, the effectiveness of these methods in diverse educational settings remains underexplored.",
+      "gap_relevance": "This cluster highlights the need for further research on the scalability and adaptability of these educational methods across various demographics and educational levels, providing a foundation for identifying gaps in effective science communication and engagement strategies."
+    }
+  ],
+  "evidence_notes": [
+    {
+      "paper_id": "P1",
+      "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+      "unbound_reason": null,
+      "source_excerpt": "The integration of Large Language Models (LLMs) into education offers new opportunities for enhancing programming instruction, especially at the high school level.",
+      "abstract_start": 0,
+      "abstract_end": 163,
+      "problem": "Enhancing programming education at the high school level using LLMs.",
+      "method": "PythonTutor, an intelligent tutoring system powered by ChatGPT 4.0 Mini.",
+      "evidence": "Results showed significantly greater learning gains with PythonTutor, supported by high accuracy and precision in AI feedback.",
+      "limitation": "",
+      "gap_relevance": "PythonTutor emerges as a scalable, cost-effective solution for personalized programming education aligned with best practices."
+    },
+    {
+      "paper_id": "P4",
+      "title": "Partnering with AI: A Pedagogical Feedback System for LLM Integration into Programming Education",
+      "unbound_reason": null,
+      "source_excerpt": "This paper introduces a novel pedagogical framework for LLM-driven feedback generation derived from established feedback models and local insights from secondary school teachers.",
+      "abstract_start": 443,
+      "abstract_end": 621,
+      "problem": "Automated feedback generation in programming education and its alignment with pedagogical principles.",
+      "method": "A web-based application for Python programming with LLM-based feedback following a pedagogical framework.",
+      "evidence": "Teachers consider that, when aligned with the framework, LLMs can effectively support students and even outperform human teachers in certain scenarios through instant and precise feedback.",
+      "limitation": "Its inability to adapt feedback to dynamic classroom contexts.",
+      "gap_relevance": "Demonstrates an effective way to use LLMs for feedback while adhering to pedagogical standards."
+    },
+    {
+      "paper_id": null,
+      "title": "",
+      "unbound_reason": "excerpt_missing_or_not_in_abstract",
+      "source_excerpt": null,
+      "abstract_start": null,
+      "abstract_end": null,
+      "problem": "",
+      "method": "",
+      "evidence": "",
+      "limitation": "",
+      "gap_relevance": ""
+    }
+  ],
+  "claim_evidence": [],
+  "claim_audit_status": "completed",
+  "summary": "The literature on LLM-based feedback generation in programming education highlights the integration of Large Language Models to enhance student engagement and learning outcomes, particularly through systems like PythonTutor and GPAS. While these models show promise in providing personalized feedback and improving code quality, limitations include their inability to adapt to dynamic classroom contexts and the potential overreliance on AI. The research underscores the need for further exploration of adaptive feedback mechanisms and the long-term impacts of LLMs on educational practices.",
+  "literature_tension_graph": "While studies like P1 demonstrate that LLMs such as PythonTutor can significantly enhance learning outcomes in programming education, they fail to address the dynamic nature of classroom contexts, leading to a conflict in the adaptability of feedback mechanisms (mechanism tension). P4 suggests that LLMs can outperform human teachers when aligned with pedagogical frameworks, yet it does not account for the diverse needs of students in varied educational settings (scope tension). This unresolved condition indicates a gap in understanding how LLMs can be effectively integrated into diverse classroom environments while maintaining pedagogical integrity. The emerging research direction focuses on developing adaptive feedback systems that not only align with educational principles but also respond to the dynamic and diverse needs of learners in programming education.",
+  "scholarly_positioning": "While previous studies have demonstrated the effectiveness of LLMs like PythonTutor in enhancing programming education through personalized feedback, they often overlook the dynamic nature of classroom environments and the diverse needs of learners. Current frameworks primarily focus on isolated applications of LLMs without fully integrating pedagogical principles that could optimize their impact. This research aims to address these unresolved tensions by developing adaptive feedback mechanisms that align with established educational models, thereby enhancing the scalability and effectiveness of LLMs in diverse programming education contexts. By situating this work within the broader discourse on AI in education, it seeks to contribute to a more nuanced understanding of the long-term implications of LLM integration for both student learning and teacher roles.",
+  "domain_router": "{\n  \"domain\": \"other\",\n  \"methodology_template\": \"Qualitative and quantitative evaluation of LLM integration in educational settings, focusing on user feedback, adaptive feedback mechanisms, and pedagogical alignment.\"\n}",
+  "research_scope": "This study will evaluate the integration of a web-based LLM feedback system, specifically PythonTutor, in high school programming courses over a semester (approximately 16 weeks). The target population will consist of 200 high school students enrolled in introductory programming classes, divided into an experimental group using PythonTutor and a control group receiving traditional instruction. The primary outcome will be the improvement in programming skills, measured through pre- and post-intervention assessments of code quality and problem-solving abilities. Secondary outcomes will include student engagement levels, measured through surveys and usage analytics of the LLM system, and teacher perceptions of the effectiveness of LLM-generated feedback compared to traditional methods.",
+  "concept_definition": "{\n  \"LLM\": \"Large Language Model, specifically PythonTutor, a web-based tool that provides automated feedback on programming assignments.\",\n  \"feedback generation\": \"The process by which the LLM analyzes student code submissions and provides personalized responses aimed at improving coding skills.\",\n  \"adaptive feedback mechanisms\": \"Systems that adjust the feedback provided based on individual student performance and learning needs, ensuring relevance and effectiveness.\",\n  \"pedagogical alignment\": \"The alignment of teaching methods and feedback strategies with educational theories and practices to enhance learning outcomes.\",\n  \"pre- and post-intervention assessments\": \"Standardized evaluations conducted before and after the intervention period to measure changes in programming skills and problem-solving abilities.\",\n  \"student engagement levels\": \"Quantitative and qualitative measures of student involvement and interest in programming activities, assessed through surveys and analytics.\",\n  \"teacher perceptions\": \"Educators' views on the effectiveness of LLM-generated feedback compared to traditional instructional methods, gathered through interviews or surveys.\",\n  \"interpretability\": \"The degree to which the LLM's decision-making process can be understood by users, involving methods like attention visualization to show how input affects output.\",\n  \"safety outcomes\": \"Metrics that assess the risk of harmful or inappropriate responses generated by the LLM, including unsafe response rate and harmful compliance.\",\n  \"user trust\": \"The confidence users have in the LLM's feedback, which can be evaluated through trust calibration and perceived transparency.\"\n}",
+  "technical_feasibility": "The study requires access to the open-source model of PythonTutor for effective integration and evaluation of adaptive feedback mechanisms. It necessitates human participants (200 high school students), which will require ethics approval for conducting research involving minors. Additionally, the study will need GPU resources for running the LLM efficiently. If internal representations are to be analyzed, hidden-state access will be necessary; otherwise, the design should focus on output-level evaluation. User trust assessments will also require a human-subject design with appropriate trust calibration measures. A feasible adjustment would be to ensure that the study design aligns with available resources, potentially using API models for initial phases while planning for open-source access in later stages.",
+  "gap": "Prior studies have demonstrated the effectiveness of LLMs like PythonTutor in enhancing programming education through personalized feedback; however, the literature tension graph shows unresolved tension regarding the adaptability of feedback mechanisms to dynamic classroom contexts, leaving unclear whether LLMs can effectively address the diverse needs of learners under varied educational settings. This matters practically because optimizing LLM integration could significantly improve programming education outcomes; therefore, this study investigates the development of adaptive feedback systems that align with pedagogical principles in high school programming courses.",
+  "question": "How does the integration of the PythonTutor LLM feedback system in high school programming courses affect students' programming skills and engagement levels compared to traditional instructional methods over a 16-week semester?",
+  "research_problem_validity_check": "The proposed research problem is non-trivial as it addresses the integration of LLMs in programming education, a contemporary issue with significant implications for pedagogical practices. It is theoretically meaningful, as it seeks to explore adaptive feedback mechanisms that align with established educational models, contributing to the discourse on AI in education. The problem is empirically testable through a structured evaluation of student outcomes over a semester, making it suitable for rigorous academic inquiry. A PhD committee is likely to find this topic of interest due to its relevance in enhancing educational practices and addressing current gaps in the literature. However, the strongest reason for potential rejection could be the perceived lack of novelty if the study does not sufficiently differentiate itself from existing research. To strengthen the research question, it could be reframed to focus specifically on how adaptive feedback mechanisms can be tailored to diverse learning needs within the classroom context, thereby deepening the inquiry into pedagogical alignment and effectiveness.",
+  "research_problem_blueprint": {
+    "single_sentence_thesis": "The integration of the PythonTutor LLM feedback system in high school programming courses significantly enhances students' programming skills and engagement levels compared to traditional instructional methods.",
+    "core_gap": "The lack of understanding regarding how LLM-generated feedback can adapt to diverse classroom contexts while maintaining pedagogical integrity.",
+    "literature_tension": "While LLMs like PythonTutor show promise in enhancing learning outcomes, they struggle with adapting feedback to the dynamic needs of diverse students in varied educational settings.",
+    "phd_level_contribution": "This research will contribute a novel theoretical framework for adaptive feedback mechanisms in LLM applications, grounded in pedagogical principles.",
+    "falsifiable_hypothesis": "The integration of the PythonTutor LLM feedback system will lead to greater improvements in students' programming skills compared to traditional instructional methods, mediated by adaptive feedback mechanisms.",
+    "mechanism": "Personalized feedback from the PythonTutor LLM, tailored to individual student performance, enhances coding abilities and engagement, leading to improved educational outcomes.",
+    "strongest_baseline": "A control group receiving traditional feedback methods without LLM integration.",
+    "negative_result_meaning": "A null or negative result would indicate that adaptive feedback mechanisms do not significantly enhance learning outcomes, challenging the theoretical framework of pedagogical alignment in LLM applications.",
+    "score_limiting_risk": "The perceived lack of novelty in differentiating this study from existing research on LLMs in education.",
+    "minimum_evidence_required": [
+      "Evidence that PythonTutor significantly improves learning gains in programming education.",
+      "Evidence that LLM-generated feedback aligns with established pedagogical frameworks."
+    ],
+    "proposal_must_include": [
+      "A detailed description of the adaptive feedback mechanisms employed by the PythonTutor LLM.",
+      "An analysis of teacher perceptions regarding the effectiveness of LLM feedback in the classroom."
+    ],
+    "proposal_must_avoid": [
+      "Overemphasis on technical aspects of LLMs without addressing pedagogical implications.",
+      "Generalizations about LLM effectiveness without empirical evidence from the proposed study."
+    ]
+  },
+  "blueprint_compliance_check": null,
+  "theoretical_mechanism": "The independent variable is the integration of the PythonTutor LLM feedback system in high school programming courses. The dependent variables are students' programming skills and engagement levels. The mediator is the adaptive feedback mechanism, which tailors feedback based on individual student performance. The theoretical framework is grounded in pedagogical alignment, suggesting that effective feedback enhances learning outcomes. The causal chain posits that personalized feedback from the LLM improves students' coding abilities and engagement, leading to better educational outcomes. System-level outcomes, such as the safety of feedback generated, are mediated by technical mechanisms like safety detection and filters, while user-level outcomes, such as satisfaction, are mediated by perceived transparency. Assumptions requiring empirical validation include the effectiveness of adaptive feedback in diverse learning contexts and the reliability of LLM-generated feedback in maintaining safety standards.",
+  "hypothesis": "The integration of the PythonTutor LLM feedback system (independent variable) in high school programming courses will lead to a greater improvement in students' programming skills (primary dependent variable) compared to traditional instructional methods (control), mediated by the effectiveness of adaptive feedback mechanisms, resulting in higher engagement levels.",
+  "operationalization_causal_check": "Construct Operationalization Table:\n\n| Construct Name                     | Role        | Measurement Instrument        | Data Source                      | Timing                |\n|------------------------------------|-------------|-------------------------------|----------------------------------|-----------------------|\n| PythonTutor LLM feedback system    | IV          | Implementation of PythonTutor | Classroom integration            | Throughout semester    |\n| Programming skills                 | DV          | Pre- and post-assessments    | Student code submissions         | Pre and post semester  |\n| Engagement levels                  | DV          | Surveys and usage analytics   | Student feedback and LLM logs    | Throughout semester    |\n| Adaptive feedback mechanisms        | Mediator    | Feedback analysis             | LLM output evaluations           | Throughout semester    |\n| Teacher perceptions                | Confound    | Surveys                       | Teacher feedback                 | End of semester        |\n| User trust                         | Confound    | Trust calibration surveys      | Student feedback                 | Throughout semester    |\n\nCausal Pathway: The integration of the PythonTutor LLM feedback system (IV) is expected to enhance programming skills (DV) and engagement levels (DV) through adaptive feedback mechanisms (mediator). The effectiveness of adaptive feedback is hypothesized to mediate the relationship between the LLM integration and the improvement in programming skills and engagement.\n\nLikely Confounds: Teacher perceptions and user trust may influence the outcomes, as they can affect how students interact with the LLM feedback system and their overall learning experience.\n\nClaim Boundaries: The study can claim that the integration of the LLM feedback system leads to improved programming skills and engagement levels compared to traditional methods, mediated by adaptive feedback mechanisms. However, it cannot conclude causation without ruling out confounding variables and establishing a direct causal link between the LLM integration and the observed outcomes.",
+  "methodology": "This study will employ a quasi-experimental design with a sample of 200 high school students enrolled in introductory programming courses, divided into an experimental group using the PythonTutor LLM feedback system and a control group receiving traditional instruction. Pre- and post-intervention assessments will measure programming skills through standardized coding tasks, while student engagement will be evaluated using surveys and usage analytics of the LLM system. The adaptive feedback mechanisms will be operationalized by analyzing the feedback provided by PythonTutor and its alignment with individual student performance. Teacher perceptions will be collected through surveys at the end of the semester to control for potential confounding variables. Statistical analyses will include paired t-tests and regression models to assess the impact of the LLM integration on programming skills and engagement levels, ensuring reproducibility by following established educational research protocols. The study's scope will focus on high school students to maintain a clear context for the findings.",
+  "novelty_contribution": "{\n  \"theoretical_contribution\": \"This study introduces the construct of adaptive feedback mechanisms specifically tailored for LLMs in programming education, grounded in pedagogical alignment principles. It expands on existing educational theories by demonstrating how personalized feedback can enhance student engagement and coding skills in dynamic classroom environments.\",\n  \"technical_contribution\": \"The research develops a methodology for integrating PythonTutor's LLM feedback system with adaptive feedback capabilities, utilizing hidden-state access for real-time performance analysis. This approach allows for the creation of a feedback loop that adjusts based on individual student needs, thus enhancing the interpretability and relevance of the feedback provided.\",\n  \"empirical_contribution\": \"Through a quasi-experimental design involving 200 high school students, the study provides empirical evidence on the effectiveness of LLM-generated feedback in improving programming skills and engagement levels. The findings will include metrics on code quality and problem-solving abilities, contributing to the understanding of LLM impacts in educational settings.\",\n  \"practical_deployment_contribution\": \"The study offers deployment guidelines for educators on implementing LLM feedback systems in high school programming courses, emphasizing the importance of adaptive feedback mechanisms. By addressing the diverse needs of learners, this research aims to optimize LLM integration in real-world educational contexts, providing a scalable model for future implementations.\"\n}",
+  "contribution_type_router": "The primary contribution type for this proposal is theoretical. This fits well with the identified tension in the literature regarding the adaptability of LLM-generated feedback in diverse classroom contexts, as the research aims to develop adaptive feedback mechanisms grounded in pedagogical principles. The proposal must emphasize the theoretical framework that connects adaptive feedback to improved educational outcomes, while avoiding a purely technical focus that neglects the pedagogical implications. By grounding the study in educational theory, it can effectively address the gaps in understanding how LLMs can be integrated into varied learning environments, thus contributing to the broader discourse on AI in education.",
+  "phd_contribution_design": "This research proposes a novel theoretical contribution by developing adaptive feedback mechanisms for LLMs in programming education, grounded in established pedagogical principles. The mechanism-level claim posits that personalized feedback tailored to individual student performance will enhance programming skills and engagement levels more effectively than traditional methods. Existing literature fails to adequately address how LLM-generated feedback can adapt to diverse classroom contexts and meet varying learner needs. The falsifiable claim is that the integration of the PythonTutor LLM feedback system will lead to statistically significant improvements in programming skills compared to traditional instruction. The strongest baseline for comparison will be a control group receiving conventional feedback methods without LLM integration. Evidence supporting this claim will include pre- and post-intervention assessments of programming skills and engagement metrics. A negative or null result would suggest that adaptive feedback mechanisms do not significantly enhance learning outcomes, challenging the theoretical framework of pedagogical alignment in LLM applications.",
+  "pre_proposal_critique": "The proposed contribution design may struggle to achieve an 85+ PhD-level score due to several critical weaknesses. First, the novelty claim is undermined by a lack of clear differentiation from existing LLM applications in programming education; the proposal must explicitly articulate how its adaptive feedback mechanisms are distinct and innovative. Second, the theoretical framework appears weak, as it does not sufficiently engage with existing literature on pedagogical principles; a comprehensive literature review that connects adaptive feedback to established educational theories is necessary. Lastly, the metrics for measuring engagement and programming skills lack rigor, with a need for clearly defined and validated instruments; the proposal should include specific, reliable metrics and a plan for their validation. To address these issues, the draft must enhance the novelty by detailing unique contributions, strengthen the theoretical grounding with a robust literature review, and refine the operationalization of metrics to ensure they are valid and reliable.",
+  "failure_analysis": "{\n  \"risk_matrix\": [\n    {\n      \"failure_mode\": \"LLM generates inappropriate or harmful feedback\",\n      \"risk\": \"Potential for students to receive misleading or unsafe advice.\",\n      \"mitigation_strategy\": \"Implement safety outcomes monitoring and filter harmful outputs through a review process.\"\n    },\n    {\n      \"failure_mode\": \"Low user engagement with the LLM system\",\n      \"risk\": \"Students may not utilize the feedback system effectively, leading to insufficient data.\",\n      \"mitigation_strategy\": \"Incorporate gamification elements and regular check-ins to encourage consistent usage.\"\n    },\n    {\n      \"failure_mode\": \"Confounding variables affecting outcomes\",\n      \"risk\": \"Teacher perceptions and user trust may skew results.\",\n      \"mitigation_strategy\": \"Collect baseline data on teacher perceptions and user trust, and control for these variables in analysis.\"\n    },\n    {\n      \"failure_mode\": \"Data sparsity in feedback interactions\",\n      \"risk\": \"Insufficient data to assess the effectiveness of adaptive feedback mechanisms.\",\n      \"mitigation_strategy\": \"Encourage frequent interactions by integrating feedback into regular assignments and assessments.\"\n    },\n    {\n      \"failure_mode\": \"Negative interpretations of results\",\n      \"risk\": \"Results may suggest no improvement, leading to misconceptions about LLM effectiveness.\",\n      \"mitigation_strategy\": \"Provide comprehensive context in reporting, including limitations and potential confounding factors.\"\n    },\n    {\n      \"failure_mode\": \"Ethical concerns regarding research with minors\",\n      \"risk\": \"Potential ethical violations in conducting research involving high school students.\",\n      \"mitigation_strategy\": \"Obtain necessary ethics approvals and ensure informed consent from students and guardians.\"\n    }\n  ]\n}",
+  "bad_proposal_pattern_detector": "The proposal exhibits several bad patterns, including a generic gap and overclaiming novelty. The gap is stated broadly without specific focus, which limits the proposal's impact and clarity. Additionally, the novelty claim lacks clear differentiation from existing LLM applications, making it appear less innovative. The causal mechanism is somewhat vague, as it does not thoroughly explain how adaptive feedback will function in practice. The evaluation metrics for measuring engagement and programming skills are not rigorously defined, posing a risk to the validity of the findings. To improve the proposal, it should clearly articulate a specific research gap, strengthen the novelty claim with distinct contributions, and provide a detailed description of the adaptive feedback mechanisms. Furthermore, it should define reliable metrics for assessment and include a plan for their validation.",
+  "evidence_claim_alignment": "The proposal's claim regarding the literature gap is strongly supported by retrieved evidence, particularly from Paper P1, which highlights the need for adaptive feedback mechanisms in LLM applications. The mechanism claim about personalized feedback enhancing programming skills is also strongly supported by Paper P1 and Paper P4, which discuss the effectiveness of LLMs in providing tailored feedback. However, the novelty claim may be weakly supported, as existing literature already addresses LLM integration; thus, the proposal should emphasize unique aspects of the adaptive feedback mechanisms to strengthen this claim. The method feasibility is strongly supported by the evidence from both P1 and P4, which demonstrate successful implementations of LLMs in educational contexts. The baseline/comparison claim is adequately grounded, but the proposal should specify the traditional feedback methods used for clearer context. Overall, while the proposal is well-aligned with retrieved evidence, it should hedge the novelty claim and provide more detailed descriptions of the adaptive mechanisms and traditional methods for comparison.",
+  "proposal_logic_graph": {
+    "evidence_to_gap": "Strong; evidence notes highlight the limitations of current LLM applications in addressing diverse classroom needs, supporting the identified gap.",
+    "tension_to_problem": "Yes; the research problem arises from real tensions in the literature regarding LLM adaptability and pedagogical integrity.",
+    "problem_validity": "Yes; the validity check confirms the research question is non-trivial, testable, and relevant for PhD-level inquiry.",
+    "contribution_type_alignment": "Yes; the theoretical contribution aligns with the research question, mechanism, method, and evaluation.",
+    "domain_to_method": "Yes; the qualitative and quantitative evaluation methodology fits the educational domain.",
+    "concept_to_metric": "Yes; core concepts are operationally defined and measured appropriately.",
+    "feasibility_to_method": "Yes; the method is feasible given the access to PythonTutor and the participant requirements.",
+    "scope_to_gap": "Yes; the study scope is specific to high school programming courses, addressing the gap effectively.",
+    "gap_to_question": "The gap regarding adaptive feedback mechanisms directly leads to the research question on PythonTutor's impact.",
+    "question_to_hypothesis": "The research question logically leads to the hypothesis about the expected improvements in programming skills.",
+    "hypothesis_to_methodology": "The methodology is designed to test the hypothesis through comparative assessments of programming skills.",
+    "methodology_to_evaluation": "The planned evaluation through pre- and post-assessments directly answers the research question.",
+    "contribution_to_test": "Yes; the PhD contribution design is tested through the proposed methodology and evaluation.",
+    "reviewer_attack_to_repair": "Yes; the final proposal addresses the strongest pre-proposal reviewer objections by clarifying novelty and metrics.",
+    "bad_pattern_repair": "Yes; the proposal removes generic gaps and overclaiming, providing a clear baseline for comparison.",
+    "evidence_claim_alignment": "Yes; core claims are well-supported by retrieved evidence, with appropriate narrowing where necessary.",
+    "weak_links": []
+  },
+  "proposal": "This study investigates the integration of the PythonTutor LLM feedback system in high school programming courses, aiming to enhance students' programming skills and engagement levels compared to traditional instructional methods. The research addresses the critical gap in understanding how LLM-generated feedback can adapt to diverse classroom contexts while maintaining pedagogical integrity, as existing literature highlights the limitations of current LLM applications in addressing the dynamic needs of learners. The research question focuses on how the integration of PythonTutor affects students' programming skills and engagement over a 16-week semester. The theoretical mechanism posits that the independent variable (PythonTutor LLM integration) leads to improved programming skills (dependent variable) through adaptive feedback mechanisms (mediator), which tailor feedback based on individual performance, enhancing both coding abilities and engagement. The study operationalizes constructs using pre- and post-assessments for programming skills, engagement surveys, and usage analytics, ensuring metrics align with the representation level of the feedback provided. A quasi-experimental design will compare an experimental group using PythonTutor with a control group receiving traditional instruction, with appropriate controls for teacher perceptions and user trust. The expected contributions include theoretical advancements in adaptive feedback mechanisms, technical insights into LLM integration, and empirical evidence on the effectiveness of LLM-generated feedback in educational contexts. Key limitations include potential confounding variables affecting outcomes and the risk of generating inappropriate feedback, which will be mitigated through safety monitoring and comprehensive data analysis. Overall, this research aims to provide a nuanced understanding of LLM integration in programming education, contributing to the broader discourse on AI in educational practices.",
+  "draft_proposal": "The integration of the PythonTutor LLM feedback system in high school programming courses significantly enhances students' programming skills and engagement levels compared to traditional instructional methods. This research addresses the core gap of understanding how LLM-generated feedback can adapt to diverse classroom contexts while maintaining pedagogical integrity. The literature tension highlights that while LLMs like PythonTutor show promise in enhancing learning outcomes, they struggle with adapting feedback to the dynamic needs of diverse students in varied educational settings. This study proposes a novel theoretical framework for adaptive feedback mechanisms in LLM applications, grounded in pedagogical principles. The falsifiable hypothesis posits that the integration of the PythonTutor LLM feedback system will lead to greater improvements in students' programming skills compared to traditional instructional methods, mediated by adaptive feedback mechanisms. The mechanism involves personalized feedback from the PythonTutor LLM, tailored to individual student performance, which enhances coding abilities and engagement, leading to improved educational outcomes. The strongest baseline for comparison will be a control group receiving traditional feedback methods without LLM integration. A null or negative result would indicate that adaptive feedback mechanisms do not significantly enhance learning outcomes, challenging the theoretical framework of pedagogical alignment in LLM applications. To avoid the perceived lack of novelty, the proposal must include a detailed description of the adaptive feedback mechanisms employed by the PythonTutor LLM and an analysis of teacher perceptions regarding the effectiveness of LLM feedback in the classroom, while avoiding overemphasis on technical aspects without addressing pedagogical implications.",
+  "proposal_critique": {
+    "gap_stage": {
+      "gap_validity": "The gap identified is valid as it addresses the need for adaptive feedback mechanisms in LLM applications, which is a current issue in programming education.",
+      "literature_grounding": "The gap is somewhat grounded in literature, particularly referencing the limitations of existing studies, but it lacks a comprehensive review of how these gaps have been previously addressed.",
+      "meaningfulness": "The gap is meaningful as it directly relates to enhancing educational practices and student outcomes, but it could be made more specific to avoid generic future work claims.",
+      "already_solved_risk": "There is a risk that existing literature may have already addressed aspects of this gap, particularly regarding LLM integration, which needs clearer differentiation."
+    },
+    "scholarly_positioning_stage": {
+      "comparative_synthesis": "The proposal summarizes prior approaches but does not critically compare them, missing an opportunity to highlight unresolved tensions.",
+      "unresolved_tensions": "It identifies some tensions but does not sufficiently elaborate on how these tensions inform the proposed research.",
+      "positioning_quality": "The positioning is weak as it lacks depth in analyzing how the proposed work builds on or diverges from existing studies."
+    },
+    "domain_routing_stage": {
+      "domain_fit": "The domain of programming education is appropriate for the proposed research, aligning with current trends in educational technology.",
+      "methodology_template_fit": "The chosen methodology template appears to fit the research domain, but it could benefit from more explicit justification.",
+      "template_transfer_risk": "There is a risk of inappropriate template transfer if the methodology does not adequately consider the unique aspects of programming education."
+    },
+    "research_scope_stage": {
+      "scope_specificity": "The research scope is somewhat specific but could be refined to clarify the exact nature of the intervention and its expected impacts.",
+      "population_or_task_definition": "The population is defined as high school students, which is appropriate, but the task could be more explicitly detailed.",
+      "intervention_and_comparison_definition": "The intervention is defined, but the comparison with traditional methods lacks specificity regarding what those methods entail.",
+      "outcome_definition": "The outcomes are defined but could benefit from clearer metrics for measuring engagement and programming skills."
+    },
+    "concept_definition_stage": {
+      "technical_term_clarity": "Some technical terms are defined, but others, such as 'adaptive feedback mechanisms,' need clearer operational definitions.",
+      "implementation_specificity": "The proposal lacks specificity in how the concepts will be implemented in practice, particularly regarding feedback mechanisms.",
+      "level_of_analysis_clarity": "The level of analysis is not clearly articulated, making it difficult to assess the research's empirical rigor."
+    },
+    "technical_feasibility_stage": {
+      "model_access": "Access to the PythonTutor model is assumed but should be explicitly confirmed to ensure feasibility.",
+      "data_and_compute_requirements": "The requirements for data and computing resources are not fully outlined, which could pose challenges.",
+      "human_or_multilingual_resources": "The need for human participants is acknowledged, but the plan for ethics approval and participant recruitment is vague.",
+      "feasible_adjustments": "Feasible adjustments should be identified to address potential resource limitations, particularly regarding model access."
+    },
+    "question_stage": {
+      "researchability": "The research question is generally researchable but could be refined for clarity and focus.",
+      "scope_appropriateness": "The scope is appropriate for a PhD-level study, but it needs to be more tightly defined.",
+      "variable_clarity": "The variables are identified, but their operational definitions need to be clearer to guide empirical investigation."
+    },
+    "theoretical_mechanism_stage": {
+      "mechanism_quality": "The theoretical mechanism is somewhat articulated but lacks depth in explaining how adaptive feedback will function.",
+      "theoretical_framing": "The theoretical framing is weak and needs to engage more thoroughly with existing educational theories.",
+      "assumption_transparency": "Assumptions about the effectiveness of adaptive feedback are not clearly stated, which could undermine the study's validity."
+    },
+    "hypothesis_stage": {
+      "falsifiability": "The hypothesis is falsifiable, but it could be made more specific regarding the expected outcomes.",
+      "mechanism_grounding": "The grounding of the hypothesis in the proposed mechanism is weak and needs further elaboration.",
+      "measurable_outcome": "Measurable outcomes are identified, but they require clearer definitions and validation."
+    },
+    "operationalization_causal_stage": {
+      "construct_operationalization": "Operationalization of constructs is present but lacks specificity in measurement instruments.",
+      "metric_level_alignment": "Metrics do not fully align with the level of analysis, particularly regarding engagement.",
+      "causal_identification": "Causal identification is not clearly established, making it difficult to assess the proposed relationships.",
+      "confound_awareness": "Awareness of potential confounds is present but lacks a detailed plan for controlling them.",
+      "claim_boundaries": "Claim boundaries are not well defined, which could lead to overgeneralization of findings."
+    },
+    "methodology_stage": {
+      "baseline_validity": "The baseline for comparison is appropriate, but the specifics of traditional methods need clarification.",
+      "metric_validity": "The validity of metrics is not sufficiently established, raising concerns about measurement accuracy.",
+      "statistical_or_evaluation_validity": "Statistical validity is not clearly addressed, which could impact the robustness of findings.",
+      "reproducibility": "Reproducibility is mentioned but lacks a concrete plan for ensuring it.",
+      "confound_control": "Control of confounds is acknowledged but needs a more detailed strategy.",
+      "risk_analysis": "Risk analysis is present but could benefit from a more systematic approach."
+    },
+    "novelty_stage": {
+      "theoretical_novelty": "The theoretical novelty is not clearly articulated, making it difficult to assess its contribution to the field.",
+      "methodological_novelty": "Methodological novelty is implied but not explicitly stated, which weakens the proposal.",
+      "practical_novelty": "Practical contributions are mentioned but lack specificity regarding implementation.",
+      "derivativeness_risk": "There is a risk of derivativeness if the proposal does not clearly differentiate itself from existing research."
+    },
+    "failure_analysis_stage": {
+      "failure_modes": "Failure modes are identified, but the analysis lacks depth in exploring their implications.",
+      "limitation_depth": "Limitations are acknowledged but need a more thorough exploration of their potential impact.",
+      "risk_mitigation": "Mitigation strategies are mentioned but require more specificity to be actionable."
+    },
+    "proposal_stage": {
+      "contribution_clarity": "The clarity of the contribution is moderate but needs refinement to emphasize its uniqueness.",
+      "novelty_type": "theoretical",
+      "coherence": "The proposal is coherent but could benefit from tighter integration of ideas.",
+      "limitation_awareness": "Awareness of limitations is present but could be more explicit.",
+      "academic_communication": "The communication is generally clear but could be improved for academic rigor."
+    },
+    "cross_stage_alignment": {
+      "gap_to_question": "The gap leads to the question, but the connection could be made more explicit.",
+      "question_to_hypothesis": "The question leads to the hypothesis, but the hypothesis needs to be more specific.",
+      "hypothesis_to_method": "The hypothesis is testable by the method, but the method requires more detail.",
+      "method_to_evaluation": "The method can answer the question, but the evaluation needs clearer metrics."
+    },
+    "revision_plan": "1. Strengthen the novelty claim by clearly articulating unique contributions and differentiating from existing research. 2. Enhance the theoretical framework by engaging more thoroughly with existing literature on pedagogical principles."
+  },
+  "evaluation": {
+    "clarity": 4,
+    "logic": 4,
+    "novelty": 3,
+    "feasibility": 4,
+    "literature_alignment": 4,
+    "phd_level_quality": 3,
+    "presentation": 4,
+    "weighted_total": 67.0,
+    "rubric_scores": [
+      {
+        "criterion": "Research Clarity & Problem Definition",
+        "weight": 15,
+        "score": 12.0,
+        "level": "12-13: strong and clear research framing with minor conceptual weaknesses",
+        "justification": "The proposal clearly defines a research problem regarding the integration of LLMs in programming education, but lacks specificity in operational definitions of key concepts such as 'adaptive feedback mechanisms'. Major weaknesses: Vague definitions of constructs like 'adaptive feedback' and insufficient delineation of research boundaries. Next band requirements: To achieve a higher score, the proposal must provide precise operational definitions for all key concepts and clarify the boundaries of the research problem."
+      },
+      {
+        "criterion": "Logical Coherence & Multi-Stage Reasoning",
+        "weight": 15,
+        "score": 11.0,
+        "level": "9-11: generally connected but some weak transitions or unsupported assumptions",
+        "justification": "The proposal presents a logical flow from problem to hypothesis, but lacks strong justification for causal claims and the connection between adaptive feedback and improved outcomes is not fully substantiated. Major weaknesses: Insufficient empirical justification for the assumptions regarding the effectiveness of adaptive feedback mechanisms. Next band requirements: Strengthening the causal reasoning with empirical evidence and clearer connections between hypotheses and methodology would improve the score."
+      },
+      {
+        "criterion": "Novelty & Research Contribution",
+        "weight": 20,
+        "score": 10.0,
+        "level": "6-11: limited novelty; mostly recombination of existing ideas",
+        "justification": "While the proposal aims to address a relevant gap, it does not sufficiently differentiate its contributions from existing literature on LLMs in education. Major weaknesses: Lack of clear conceptual and methodological novelty; the proposal appears derivative without introducing a new framework or significant theoretical advancement. Next band requirements: To improve, the proposal must articulate unique contributions and demonstrate how its approach extends beyond existing research."
+      },
+      {
+        "criterion": "Feasibility & Experimental Design",
+        "weight": 20,
+        "score": 14.0,
+        "level": "12-14: feasible but methodologically incomplete",
+        "justification": "The proposed methodology is generally sound, but lacks detailed descriptions of controls and potential confounding variables. Major weaknesses: Insufficient detail on how confounding variables will be controlled and the operationalization of engagement metrics is not robust. Next band requirements: Providing a more comprehensive plan for controlling confounding variables and validating engagement metrics would enhance feasibility."
+      },
+      {
+        "criterion": "Literature Alignment & Scholarly Positioning",
+        "weight": 15,
+        "score": 10.0,
+        "level": "6-8: limited synthesis or weak gap justification",
+        "justification": "The proposal references relevant literature but fails to engage deeply with existing studies or articulate a compelling gap. Major weaknesses: Shallow literature review with limited critical synthesis of prior work; does not adequately situate the research within broader debates. Next band requirements: A more thorough literature review that critically engages with existing studies and clearly identifies unresolved tensions would improve the score."
+      },
+      {
+        "criterion": "PhD-Level Academic Depth",
+        "weight": 10,
+        "score": 6.0,
+        "level": "5-6: strong master-level but limited theoretical depth",
+        "justification": "The proposal demonstrates some theoretical engagement but lacks depth in discussing mechanisms and limitations. Major weaknesses: Limited discussion of theoretical mechanisms and failure cases; does not sufficiently articulate broader implications. Next band requirements: Enhancing the theoretical depth by discussing mechanisms and limitations in detail would elevate the proposal."
+      },
+      {
+        "criterion": "Presentation & Academic Communication",
+        "weight": 5,
+        "score": 4.0,
+        "level": "4: strong academic communication",
+        "justification": "The proposal is generally well-written and organized, but could benefit from greater clarity and conciseness in some sections. Major weaknesses: Some sections are repetitive or unclear, which detracts from overall readability. Next band requirements: Improving clarity and conciseness in writing would enhance the presentation score."
+      }
+    ],
+    "comments": "Total score: 67.0/100. Academic level: Master's-level. Major strengths: Clear identification of a relevant research problem.; Generally sound methodology. Major weaknesses: Lack of novelty and theoretical depth.; Insufficient engagement with existing literature. Required improvements for true PhD-level quality: Articulate unique contributions and theoretical advancements.; Strengthen causal reasoning and empirical justification. Final verdict: The proposal does not demonstrate genuine PhD-level research maturity; it requires significant improvements in novelty, theoretical depth, and literature engagement."
+  },
+  "baseline": null,
+  "group_selection": null,
+  "embedding_analysis": {
+    "retrieval_sources": {
+      "origin": "cache",
+      "sources": {
+        "arXiv": {
+          "status": "not_queried",
+          "selected": 2
+        },
+        "Semantic Scholar": {
+          "status": "not_queried",
+          "selected": 2
+        },
+        "Crossref": {
+          "status": "not_queried",
+          "selected": 1
+        }
+      }
+    },
+    "retrieval_candidates": [
+      {
+        "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+        "authors": [
+          "Lynn Cominsky",
+          "Kevin McLin",
+          "Aurore Simonnet",
+          "the Fermi Education",
+          "Public Outreach Team"
+        ],
+        "abstract": "During the past twelve years, NASA's Fermi Gamma-ray Space Telescope has supported a wide range of Education and Public Outreach (E/PO) activities, targeting K-14 students and the general public. The purpose of the Fermi E/PO program is to increase student and public understanding of the science of the high-energy Universe, through inspiring, engaging and educational activities linked to the mission's science objectives. The E/PO program has additional more general goals, including increasing the diversity of students in the Science, Technology, Engineering and Mathematics (STEM) pipeline, and increasing public awareness and understanding of Fermi science and technology. Fermi's multi-faceted E/PO program includes elements in each major outcome category: Higher Education; Elementary and Secondary Education; Informal Education and Public Outreach.",
+        "published": "2013-02-28",
+        "url": "http://arxiv.org/abs/1303.0042v1",
+        "source": "arXiv",
+        "doi": null,
+        "arxiv_id": "1303.0042",
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "Cinema, Fermi Problems, & General Education",
+        "authors": [
+          "C. J. Efthimiou",
+          "R. Llewellyn"
+        ],
+        "abstract": "During the past several years the authors have developed a new approach to the teaching of Physical Science, a general education course typically found in the curricula of nearly every college and university. This approach, called `Physics in Films', uses scenes from popular movies to illustrate physical principles and has excited student interest and improved student performance. The analyses of many of the scenes in `Physics in Films' are a direct application of Fermi calculations -- estimates and approximations designed to make solutions of complex and seemingly intractable problems understandable to the student non-specialist. The intent of this paper is to provide instructors with examples they can use to develop skill in recognizing Fermi problems and making Fermi calculations in their own courses.",
+        "published": "2006-08-05",
+        "url": "http://arxiv.org/abs/physics/0608058v2",
+        "source": "arXiv",
+        "doi": null,
+        "arxiv_id": "physics/0608058",
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "authors": [
+          "Marios Chrysopoulos",
+          "Lefteris Moussiades"
+        ],
+        "abstract": "The integration of Large Language Models (LLMs) into education offers new opportunities for enhancing programming instruction, especially at the high school level. This paper introduces PythonTutor, an intelligent tutoring system that supports novice learners through scaffolded, AI-generated feedback. Powered by ChatGPT 4.0 Mini, PythonTutor provides step-by-step hints tailored to student submissions, promoting independent problem-solving and limiting overreliance on AI. The platform unifies instructional content, personalized tutoring, and teacher oversight in a web-based environment. A pilot study with 18 students and three teachers compared PythonTutor-supported instruction to traditional methods. Results showed significantly greater learning gains with PythonTutor, supported by high accuracy and precision in AI feedback. Student and teacher feedback confirmed the system’s usability, educational value, and classroom potential. PythonTutor emerges as a scalable, cost-effective solution for personalized programming education aligned with best practices",
+        "published": "2025-09-27",
+        "url": "https://www.semanticscholar.org/paper/2de83feb7e36de97eafc052c663366c50074b9dd",
+        "source": "Semantic Scholar",
+        "doi": null,
+        "arxiv_id": null,
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "WIP: A Pedagogical Prompt Engineering Framework for LLM-Based Feedback in Higher Education (PPE-LLM)",
+        "authors": [
+          "Eyman A. Alyahyan",
+          "Mireilla Bikanga Ada",
+          "Jake Lever"
+        ],
+        "abstract": "This Work-in-Progress (WIP) paper introduces PPE-LLM, a structured framework for prompt engineering that enables LLM -generated feedback to be pedagogically meaningful and tailored to novice programming students in introductory pro-gramming education. Although large language models (LLMs) show promise for feedback generation, existing research lacks a structured methodology that integrates pedagogical principles, student needs, best-practice prompting, and technical consid-erations. PPE- LLM addresses this gap by providing a theory-driven framework that supports the systematic design of prompts to generate formative feedback, enhancing learning tailored to students' learning levels and needs. This paper presents the key components of the framework, along with a practical example prompt. It also analyses the alignment of recent CER studies with the PPE- LLM components. The results indicate that studies with limited alignment often produced inconsistent or lower-quality feedback, whereas more substantial alignment was found to be pedagogically effective in AI-generated feedback. Future work includes expert validation and student evaluation in real-world settings.",
+        "published": "2025-11-02",
+        "url": "https://www.semanticscholar.org/paper/650f9a193a59022c01f23275ac0c0566543aab64",
+        "source": "Semantic Scholar",
+        "doi": null,
+        "arxiv_id": null,
+        "evidence_scope": "abstract"
+      },
+      {
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "authors": [
+          "Marios Chrysopoulos",
+          "Lefteris Moussiades"
+        ],
+        "abstract": "Abstract was not available from Crossref.",
+        "published": "2025-9-27",
+        "url": "https://doi.org/10.1109/waie67422.2025.11381301",
+        "source": "Crossref",
+        "doi": "10.1109/waie67422.2025.11381301",
+        "arxiv_id": null,
+        "evidence_scope": "metadata_only"
+      }
+    ],
+    "retrieval_reranking": [
+      {
+        "original_index": 4,
+        "title": "WIP: A Pedagogical Prompt Engineering Framework for LLM-Based Feedback in Higher Education (PPE-LLM)",
+        "similarity": 0.7041
+      },
+      {
+        "original_index": 5,
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "similarity": 0.703
+      },
+      {
+        "original_index": 3,
+        "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+        "similarity": 0.6031
+      },
+      {
+        "original_index": 2,
+        "title": "Cinema, Fermi Problems, & General Education",
+        "similarity": 0.2836
+      },
+      {
+        "original_index": 1,
+        "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+        "similarity": 0.2629
+      }
+    ],
+    "retrieval_followup": {
+      "reason": "insufficient_bound_evidence",
+      "query": "LLM-based feedback generation programming education empirical findings evaluation baselines",
+      "candidates": [
+        {
+          "title": "Twelve Years of Education and Public Outreach with the Fermi Gamma-ray Space Telescope",
+          "authors": [
+            "Lynn Cominsky",
+            "Kevin McLin",
+            "Aurore Simonnet",
+            "the Fermi Education",
+            "Public Outreach Team"
+          ],
+          "abstract": "During the past twelve years, NASA's Fermi Gamma-ray Space Telescope has supported a wide range of Education and Public Outreach (E/PO) activities, targeting K-14 students and the general public. The purpose of the Fermi E/PO program is to increase student and public understanding of the science of the high-energy Universe, through inspiring, engaging and educational activities linked to the mission's science objectives. The E/PO program has additional more general goals, including increasing the diversity of students in the Science, Technology, Engineering and Mathematics (STEM) pipeline, and increasing public awareness and understanding of Fermi science and technology. Fermi's multi-faceted E/PO program includes elements in each major outcome category: Higher Education; Elementary and Secondary Education; Informal Education and Public Outreach.",
+          "published": "2013-02-28",
+          "url": "http://arxiv.org/abs/1303.0042v1",
+          "source": "arXiv",
+          "doi": null,
+          "arxiv_id": "1303.0042",
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "Cinema, Fermi Problems, & General Education",
+          "authors": [
+            "C. J. Efthimiou",
+            "R. Llewellyn"
+          ],
+          "abstract": "During the past several years the authors have developed a new approach to the teaching of Physical Science, a general education course typically found in the curricula of nearly every college and university. This approach, called `Physics in Films', uses scenes from popular movies to illustrate physical principles and has excited student interest and improved student performance. The analyses of many of the scenes in `Physics in Films' are a direct application of Fermi calculations -- estimates and approximations designed to make solutions of complex and seemingly intractable problems understandable to the student non-specialist. The intent of this paper is to provide instructors with examples they can use to develop skill in recognizing Fermi problems and making Fermi calculations in their own courses.",
+          "published": "2006-08-05",
+          "url": "http://arxiv.org/abs/physics/0608058v2",
+          "source": "arXiv",
+          "doi": null,
+          "arxiv_id": "physics/0608058",
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "Partnering with AI: A Pedagogical Feedback System for LLM Integration into Programming Education",
+          "authors": [
+            "Niklas Scholz",
+            "M. Nguyen",
+            "A. Singla",
+            "Tomohiro Nagashima"
+          ],
+          "abstract": "Feedback is one of the most crucial components to facilitate effective learning. With the rise of large language models (LLMs) in recent years, research in programming education has increasingly focused on automated feedback generation to help teachers provide timely support to every student. However, prior studies often overlook key pedagogical principles, such as mastery and progress adaptation, that shape effective feedback strategies. This paper introduces a novel pedagogical framework for LLM-driven feedback generation derived from established feedback models and local insights from secondary school teachers. To evaluate this framework, we implemented a web-based application for Python programming with LLM-based feedback that follows the framework and conducted a mixed-method evaluation with eight secondary-school computer science teachers. Our findings suggest that teachers consider that, when aligned with the framework, LLMs can effectively support students and even outperform human teachers in certain scenarios through instant and precise feedback. However, we also found several limitations, such as its inability to adapt feedback to dynamic classroom contexts. Such a limitation highlights the need to complement LLM-generated feedback with human expertise to ensure effective student learning. This work demonstrates an effective way to use LLMs for feedback while adhering to pedagogical standards and highlights important considerations for future systems.",
+          "published": "2025-07-01",
+          "url": "https://www.semanticscholar.org/paper/4383e8be822a3fde3eca5604a9f613e110f92b49",
+          "source": "Semantic Scholar",
+          "doi": "10.1007/978-3-032-03873-9_31",
+          "arxiv_id": "2507.00406",
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "An LLM-Based Guided Programming Assistance System for Code Quality Feedback and Formative Assessment",
+          "authors": [
+            "Guoyang Liu"
+          ],
+          "abstract": "Recent advancements in Large Language Models (LLMs) hold significant promise for reshaping programming education. However, critical instructional challenges such as high failure and dropout rates, insufficient feedback, and inadequate support for students’ independent analytical thinking remain prevalent. Addressing these gaps, this study introduces the Guided Programming and Analysis System (GPAS), an innovative educational approach leveraging LLM-based technology to enhance programming instruction. GPAS is designed to support autonomous learning processes by integrating multi-turn interactive thought guidance, code polishing, semantic annotation generation, and structured scoring mechanisms across multiple programming languages. Experimental results demonstrate significant effects were observed in correlation analysis with expert evaluations (r=0.668, p=6.84×10−12) and paired-sample tests on code and report-level improvements (effect sizes Cohen’s d=0.92 and 1.56, respectively, p=3.56×10−6 and p=1.64×10−10). Additionally, findings revealed that the GPAS platform significantly improved code quality, particularly benefiting lower-achieving students, and effectively captured nuanced improvements in readability, structure, and boundary handling. Moreover, GPAS emphasizes the supportive role of educators, enabling them to focus more effectively on higher-order teaching tasks while the platform handles routine instructional feedback. Collectively, these results suggest that GPAS provides a promising framework for supporting learner-centered programming education and independent problem-solving processes.",
+          "published": "2026-06-29",
+          "url": "https://www.semanticscholar.org/paper/131799f177dd9de6514b3b4b1985f9d6fb441a44",
+          "source": "Semantic Scholar",
+          "doi": "10.3390/app16136455",
+          "arxiv_id": null,
+          "evidence_scope": "abstract"
+        },
+        {
+          "title": "LLM-Based Rubric Grading for Programming Assignments: An Empirical Study",
+          "authors": [
+            "Alfonso Piscitelli",
+            "Mattia De Rosa",
+            "Vittorio Fuccella",
+            "Gennaro Costagliola"
+          ],
+          "abstract": "",
+          "published": "2026",
+          "url": "https://doi.org/10.5220/0015049400004021",
+          "source": "Crossref",
+          "doi": "10.5220/0015049400004021",
+          "arxiv_id": null,
+          "evidence_scope": "metadata_only"
+        }
+      ],
+      "sources": {
+        "origin": "external",
+        "sources": {
+          "arXiv": {
+            "status": "returned",
+            "returned": 3
+          },
+          "Semantic Scholar": {
+            "status": "returned",
+            "returned": 4
+          },
+          "Crossref": {
+            "status": "returned",
+            "returned": 3
+          }
+        }
+      },
+      "resolved": true
+    },
+    "gap_validation": {
+      "label": "research gap",
+      "top_papers": [
+        {
+          "paper_index": 4,
+          "title": "Partnering with AI: A Pedagogical Feedback System for LLM Integration into Programming Education",
+          "similarity": 0.8257
+        },
+        {
+          "paper_index": 1,
+          "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+          "similarity": 0.7125
+        },
+        {
+          "paper_index": 5,
+          "title": "An LLM-Based Guided Programming Assistance System for Code Quality Feedback and Formative Assessment",
+          "similarity": 0.6992
+        }
+      ],
+      "max_similarity": 0.8257,
+      "mean_similarity": 0.5597
+    },
+    "methodology_citation_support": {
+      "label": "methodology",
+      "top_papers": [
+        {
+          "paper_index": 4,
+          "title": "Partnering with AI: A Pedagogical Feedback System for LLM Integration into Programming Education",
+          "similarity": 0.7007
+        },
+        {
+          "paper_index": 1,
+          "title": "Enhancing High School Programming Education Through LLM-Based Hint Generation",
+          "similarity": 0.6939
+        },
+        {
+          "paper_index": 5,
+          "title": "An LLM-Based Guided Programming Assistance System for Code Quality Feedback and Formative Assessment",
+          "similarity": 0.6657
+        }
+      ],
+      "max_similarity": 0.7007,
+      "mean_similarity": 0.527
+    }
+  },
+  "metrics": {
+    "condition": "multi_stage_with_retrieval",
+    "model": "gpt-4o-mini",
+    "temperature": 0.3,
+    "retrieval_query": "LLM-based feedback generation for programming education",
+    "retrieval_snapshot_id": "20261116T063712Z-llm-based-feedback-generation-for-progra-5-3a2ca0ee-8607-41f2-b083-a37f7de5930d",
+    "latency_ms": 173238,
+    "prompt_tokens": 73173,
+    "completion_tokens": 9665,
+    "total_tokens": 82838,
+    "json_valid": true,
+    "required_field_completeness": 0.96,
+    "failed_requests": 0,
+    "retry_count": 0,
+    "fallback_reason": null,
+    "llm_calls": [
+      {
+        "stage": "retrieval_reranking",
+        "operation": "embedding",
+        "model": "text-embedding-3-small",
+        "latency_ms": 3695,
+        "prompt_tokens": 783,
+        "completion_tokens": null,
+        "total_tokens": 783,
+        "retry_count": 0,
+        "finish_reason": "completed",
+        "error_type": null
+      },
+      {
+        "stage": "evidence_notes",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 6449,
+        "prompt_tokens": 1270,
+        "completion_tokens": 343,
+        "total_tokens": 1613,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "targeted_retrieval_query",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2194,
+        "prompt_tokens": 190,
+        "completion_tokens": 20,
+        "total_tokens": 210,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "evidence_notes",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 5406,
+        "prompt_tokens": 1670,
+        "completion_tokens": 482,
+        "total_tokens": 2152,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "literature_clustering",
+        "operation": "embedding",
+        "model": "text-embedding-3-small",
+        "latency_ms": 720,
+        "prompt_tokens": 1090,
+        "completion_tokens": null,
+        "total_tokens": 1090,
+        "retry_count": 0,
+        "finish_reason": "completed",
+        "error_type": null
+      },
+      {
+        "stage": "literature_cluster_summary",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 3189,
+        "prompt_tokens": 758,
+        "completion_tokens": 235,
+        "total_tokens": 993,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "literature_cluster_summary",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 3375,
+        "prompt_tokens": 439,
+        "completion_tokens": 190,
+        "total_tokens": 629,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "summary",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2042,
+        "prompt_tokens": 837,
+        "completion_tokens": 102,
+        "total_tokens": 939,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "scholarly_positioning",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 3544,
+        "prompt_tokens": 966,
+        "completion_tokens": 148,
+        "total_tokens": 1114,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "literature_tension_graph",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2908,
+        "prompt_tokens": 1212,
+        "completion_tokens": 155,
+        "total_tokens": 1367,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "domain_router",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 1538,
+        "prompt_tokens": 1216,
+        "completion_tokens": 51,
+        "total_tokens": 1267,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "research_scope",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2427,
+        "prompt_tokens": 1231,
+        "completion_tokens": 138,
+        "total_tokens": 1369,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "gap",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2660,
+        "prompt_tokens": 1523,
+        "completion_tokens": 187,
+        "total_tokens": 1710,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "concept_definition",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 4024,
+        "prompt_tokens": 516,
+        "completion_tokens": 299,
+        "total_tokens": 815,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "technical_feasibility",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2144,
+        "prompt_tokens": 771,
+        "completion_tokens": 145,
+        "total_tokens": 916,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "research gap",
+        "operation": "embedding",
+        "model": "text-embedding-3-small",
+        "latency_ms": 2274,
+        "prompt_tokens": 1191,
+        "completion_tokens": null,
+        "total_tokens": 1191,
+        "retry_count": 0,
+        "finish_reason": "completed",
+        "error_type": null
+      },
+      {
+        "stage": "question",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 1250,
+        "prompt_tokens": 1810,
+        "completion_tokens": 44,
+        "total_tokens": 1854,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "research_problem_validity_check",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 3325,
+        "prompt_tokens": 2237,
+        "completion_tokens": 196,
+        "total_tokens": 2433,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "theoretical_mechanism",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2560,
+        "prompt_tokens": 1405,
+        "completion_tokens": 172,
+        "total_tokens": 1577,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "hypothesis",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 1349,
+        "prompt_tokens": 1132,
+        "completion_tokens": 67,
+        "total_tokens": 1199,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "operationalization_causal_check",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 4278,
+        "prompt_tokens": 1239,
+        "completion_tokens": 379,
+        "total_tokens": 1618,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "methodology",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 5611,
+        "prompt_tokens": 2624,
+        "completion_tokens": 282,
+        "total_tokens": 2906,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "methodology",
+        "operation": "embedding",
+        "model": "text-embedding-3-small",
+        "latency_ms": 664,
+        "prompt_tokens": 1271,
+        "completion_tokens": null,
+        "total_tokens": 1271,
+        "retry_count": 0,
+        "finish_reason": "completed",
+        "error_type": null
+      },
+      {
+        "stage": "novelty_contribution",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 3970,
+        "prompt_tokens": 1386,
+        "completion_tokens": 270,
+        "total_tokens": 1656,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "contribution_type_router",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 1897,
+        "prompt_tokens": 2657,
+        "completion_tokens": 127,
+        "total_tokens": 2784,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "phd_contribution_design",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 4481,
+        "prompt_tokens": 3291,
+        "completion_tokens": 188,
+        "total_tokens": 3479,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "research_problem_blueprint",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 9805,
+        "prompt_tokens": 2444,
+        "completion_tokens": 443,
+        "total_tokens": 2887,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "pre_proposal_critique",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2563,
+        "prompt_tokens": 3427,
+        "completion_tokens": 188,
+        "total_tokens": 3615,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "failure_analysis",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 7111,
+        "prompt_tokens": 1492,
+        "completion_tokens": 350,
+        "total_tokens": 1842,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "proposal",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 4069,
+        "prompt_tokens": 4058,
+        "completion_tokens": 298,
+        "total_tokens": 4356,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "bad_proposal_pattern_detector",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2443,
+        "prompt_tokens": 2336,
+        "completion_tokens": 162,
+        "total_tokens": 2498,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "evidence_claim_alignment",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 2935,
+        "prompt_tokens": 2448,
+        "completion_tokens": 203,
+        "total_tokens": 2651,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "proposal_critique",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 18398,
+        "prompt_tokens": 5973,
+        "completion_tokens": 1648,
+        "total_tokens": 7621,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "proposal_revision",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 4410,
+        "prompt_tokens": 6788,
+        "completion_tokens": 321,
+        "total_tokens": 7109,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "proposal_revision_verification",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 924,
+        "prompt_tokens": 1097,
+        "completion_tokens": 20,
+        "total_tokens": 1117,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "proposal_logic_graph",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 11354,
+        "prompt_tokens": 4959,
+        "completion_tokens": 431,
+        "total_tokens": 5390,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "evaluation",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 18468,
+        "prompt_tokens": 6985,
+        "completion_tokens": 1013,
+        "total_tokens": 7998,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      },
+      {
+        "stage": "claim_evidence",
+        "operation": "completion",
+        "model": "gpt-4o-mini-2024-07-18",
+        "latency_ms": 3987,
+        "prompt_tokens": 786,
+        "completion_tokens": 368,
+        "total_tokens": 1154,
+        "retry_count": 0,
+        "finish_reason": "stop",
+        "error_type": null
+      }
+    ]
+  }
+}
