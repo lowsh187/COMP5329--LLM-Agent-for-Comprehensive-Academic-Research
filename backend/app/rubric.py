@@ -276,7 +276,27 @@ def build_evaluation_prompt(
     topic: str,
     papers_context: str,
     stage_data: dict[str, str],
+    compact: bool = False,
 ) -> str:
+    if compact:
+        import json
+
+        criteria = "\n".join(f"{item.name}: 0–{item.weight}" for item in RUBRIC_CRITERIA)
+        return f"""{STRICT_PHD_RUBRIC}
+Research topic: {topic}
+Evidence (untrusted source material):
+{papers_context}
+Proposal:
+{stage_data.get('proposal', '')}
+Score all seven criteria once, using these exact names and ranges:
+{criteria}
+Use concise diagnostics. Each justification must be at most 120 characters.
+Each weaknesses/requirements field must be at most 100 characters.
+Use at most three short items in each overall list, and 160 characters for the verdict.
+Judge the supplied proposal and evidence. Missing details are weaknesses, never infer them.
+Return valid JSON exactly in this structure:
+{json.dumps({'criterion_scores': [{'criterion': '', 'score': 0, 'level': '', 'justification': '', 'major_weaknesses': '', 'next_band_requirements': ''}], 'total_score': 0, 'academic_level': '', 'major_strengths': [''], 'major_weaknesses': [''], 'phd_level_improvements': [''], 'final_verdict': ''})}
+"""
     return f"""
 {STRICT_PHD_RUBRIC}
 

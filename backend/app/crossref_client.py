@@ -10,14 +10,14 @@ CROSSREF_TIMEOUT_SECONDS = 30
 CROSSREF_USER_AGENT = "COMP5329-Academic-Research-Agent/0.1 (student project; local demo)"
 
 
-async def search_crossref(topic: str, max_results: int) -> list[Paper]:
+async def search_crossref(topic: str, max_results: int, *, diagnostics: dict | None = None) -> list[Paper]:
     if max_results <= 0:
         return []
 
     params = {
         "query": topic,
         "rows": min(max_results, 10),
-        "select": "title,author,abstract,published-print,published-online,published,DOI,URL,container-title",
+        "select": "title,author,abstract,published-print,published-online,published,DOI,URL,container-title,link,license",
     }
 
     try:
@@ -27,6 +27,8 @@ async def search_crossref(topic: str, max_results: int) -> list[Paper]:
             timeout=CROSSREF_TIMEOUT_SECONDS,
             headers={"User-Agent": CROSSREF_USER_AGENT},
         ) as client:
+            if diagnostics is not None:
+                diagnostics["requests"] = diagnostics.get("requests", 0) + 1
             response = await client.get(CROSSREF_API_URL, params=params)
             response.raise_for_status()
 
@@ -34,6 +36,9 @@ async def search_crossref(topic: str, max_results: int) -> list[Paper]:
         return parse_crossref_results(data)
     except Exception as exc:
         print(f"[crossref] fallback because: {type(exc).__name__}: {exc}", flush=True)
+        if diagnostics is not None:
+            limited = isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429
+            diagnostics.update(status="rate_limited" if limited else "unavailable", error_type=type(exc).__name__)
         return []
 
 
@@ -75,6 +80,9 @@ def parse_crossref_results(data: dict[str, object]) -> list[Paper]:
                 url=url,
                 source="Crossref",
                 doi=doi or None,
+                full_text_url=next((link.get("URL") for link in item.get("link", [])
+                                    if link.get("content-type") == "application/pdf"), None),
+                full_text_license=next((entry.get("URL") for entry in item.get("license", [])), None),
             )
         )
 

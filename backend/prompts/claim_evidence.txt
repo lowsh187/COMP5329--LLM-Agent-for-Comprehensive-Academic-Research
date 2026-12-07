@@ -5,6 +5,8 @@ Copy each selected claim verbatim from the proposal.
 Mark it supported only when one exact excerpt supports the claim as worded. If the claim
 extends beyond the supplied evidence, return false and leave the paper ID and excerpt empty.
 Do not substitute a generated note summary for the verbatim source excerpt.
+For a PDF passage, copy its chunk_id exactly. For an abstract, leave chunk_id empty.
+PDF page numbers refer to physical PDF pages, not printed journal page numbers.
 
 Proposal:
 {proposal}
@@ -13,4 +15,4 @@ Evidence:
 {evidence_context}
 
 Return JSON only:
-{{"claims": [{{"claim": "verbatim proposal text", "supported": false, "paper_id": "", "excerpt": ""}}]}}
+{{"claims": [{{"claim": "verbatim proposal text", "supported": false, "paper_id": "", "chunk_id": "", "excerpt": ""}}]}}

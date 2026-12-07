@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent_rl import load_policy
 from app.agent_training import run_agent_training
-from app import job_store
+from app import batch_store, job_store
 from app.config import settings
 from app.experiment import run_single_topic_experiment
 from app.models import (
@@ -18,9 +18,11 @@ from app.models import (
     ExperimentResult,
     ResearchRequest,
     ResearchResult,
+    BatchExperimentRequest,
 )
 from app.pipeline import run_research_pipeline
 from app.job_execution import config_version
+from app.model_options import public_options, resolve_options
 
 app = FastAPI(title="Academic Research Agent API")
 
@@ -81,6 +83,51 @@ async def submit_research_job(
         raise HTTPException(status_code=409, detail="Submission key already used for a different request") from exc
     except job_store.JobQuotaExceeded as exc:
         raise HTTPException(status_code=429, detail="Research task quota reached", headers={"Retry-After": "60"}) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/research/jobs/options")
+async def research_options(
+    proxy_token: str = Header(default="", alias="X-Research-Proxy-Token"),
+    user: str = Header(default="", alias="X-Research-User"),
+) -> dict:
+    if settings.research_proxy_token:
+        research_owner(proxy_token, user)
+    return public_options()
+
+
+@app.post("/api/research/jobs/batches", status_code=202)
+async def submit_batch(
+    request: BatchExperimentRequest,
+    owner: str = Depends(research_owner),
+    key: str = Header(alias="Idempotency-Key", min_length=1, max_length=128),
+) -> dict:
+    try:
+        batch_id = await batch_store.submit(owner, key, request, config_version())
+        return await batch_store.read(owner, batch_id)
+    except job_store.JobConflict as exc:
+        raise HTTPException(status_code=409, detail="Submission key already used for a different batch") from exc
+    except job_store.JobQuotaExceeded as exc:
+        raise HTTPException(status_code=429, detail="Research task quota reached") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/research/jobs/batches/{batch_id}")
+async def read_batch(batch_id: UUID, response: Response, owner: str = Depends(research_owner)) -> dict:
+    batch = await batch_store.read(owner, batch_id)
+    if batch is None:
+        raise HTTPException(status_code=404, detail="Experiment batch not found")
+    response.headers["Cache-Control"] = "no-store"
+    return batch
+
+
+@app.delete("/api/research/jobs/batches/{batch_id}")
+async def cancel_batch(batch_id: UUID, owner: str = Depends(research_owner)) -> dict:
+    if not await batch_store.cancel(owner, batch_id):
+        raise HTTPException(status_code=404, detail="Experiment batch not found")
+    return await batch_store.read(owner, batch_id)
 
 
 @app.get("/api/research/jobs/{job_id}")
@@ -110,8 +157,25 @@ async def cancel_research_job(job_id: UUID, owner: str = Depends(research_owner)
     return job_view(job)
 
 
+@app.get("/api/research/jobs/{job_id}/artifacts")
+async def research_job_artifacts(job_id: UUID, response: Response, owner: str = Depends(research_owner)) -> dict:
+    from app.partial_results import partial_result
+
+    job = await job_store.read(owner, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Research task not found")
+    response.headers["Cache-Control"] = "no-store"
+    return partial_result(job)
+
+
 @app.post("/api/research/run", response_model=ResearchResult, dependencies=[Depends(local_experiments_only)])
 async def run_research(request: ResearchRequest) -> ResearchResult:
+    if request.execution_mode == "autonomous":
+        raise HTTPException(status_code=422, detail="Submit autonomous tasks through /api/research/jobs")
+    try:
+        request = resolve_options(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return await run_research_pipeline(request)
 
 

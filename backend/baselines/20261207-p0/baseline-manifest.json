@@ -1,0 +1,1577 @@
+{
+  "schema": "research-agent-p0-baseline-v2",
+  "created_at": "2026-12-07T05:14:29.165174+00:00",
+  "git": {
+    "branch": "reliability-upgrade",
+    "head": "2cb5a35ad0cea60c59259e2499a926540a249f89",
+    "status_porcelain": [
+      " M .gitignore",
+      " M README.md",
+      " M backend/.env.example",
+      " M backend/Dockerfile",
+      " M backend/app/arxiv_client.py",
+      " M backend/app/benchmark.py",
+      " M backend/app/config.py",
+      " M backend/app/crossref_client.py",
+      " M backend/app/job_execution.py",
+      " M backend/app/job_store.py",
+      " M backend/app/literature_client.py",
+      " M backend/app/llm_client.py",
+      " M backend/app/main.py",
+      " M backend/app/models.py",
+      " M backend/app/pipeline.py",
+      " M backend/app/rate_limit.py",
+      " M backend/app/research_store.py",
+      " M backend/app/rubric.py",
+      " M backend/app/schema.sql",
+      " M backend/app/semantic_scholar_client.py",
+      " M backend/app/worker.py",
+      " M backend/docs/phase1_deployment_zh.md",
+      " M backend/docs/reliability_baseline.md",
+      " M backend/prompts/claim_evidence.txt",
+      " M backend/requirements.txt",
+      " M backend/tests/test_phase1.py",
+      " M compose.yaml",
+      " M deploy/.env.example",
+      " M deploy/Dockerfile",
+      " M deploy/init-db.sh",
+      " M frontend/src/App.tsx",
+      " M frontend/src/api.ts",
+      " M frontend/src/styles.css",
+      " M frontend/src/types.ts",
+      "?? backend/.env.rag.sample",
+      "?? backend/app/autonomous.py",
+      "?? backend/app/batch_store.py",
+      "?? backend/app/document_layout.py",
+      "?? backend/app/document_tools.py",
+      "?? backend/app/embedding_store.py",
+      "?? backend/app/evidence_audit.py",
+      "?? backend/app/evidence_chunks.py",
+      "?? backend/app/evidence_eval.py",
+      "?? backend/app/evidence_selection.py",
+      "?? backend/app/expansion_ranking.py",
+      "?? backend/app/fulltext.py",
+      "?? backend/app/fulltext_store.py",
+      "?? backend/app/legacy_benchmark.py",
+      "?? backend/app/literature_expansion.py",
+      "?? backend/app/local_reranker.py",
+      "?? backend/app/model_options.py",
+      "?? backend/app/native_tools.py",
+      "?? backend/app/partial_results.py",
+      "?? backend/app/pdf_extract.py",
+      "?? backend/app/phase2_runner.py",
+      "?? backend/app/query_translation.py",
+      "?? backend/app/rag.py",
+      "?? backend/app/rag_admin.py",
+      "?? backend/app/rag_store.py",
+      "?? backend/app/report_quality.py",
+      "?? backend/app/research_skills.py",
+      "?? backend/app/research_tools.py",
+      "?? backend/app/response_schema.py",
+      "?? backend/app/retrieval_metrics.py",
+      "?? backend/app/review_experiment.py",
+      "?? backend/app/tool_probe.py",
+      "?? backend/app/visual_crop.py",
+      "?? backend/baselines/",
+      "?? backend/data/retrieval_snapshots/20260901T112045Z-llm-based-feedback-generation-for-programming-education-5.json",
+      "?? backend/data/retrieval_snapshots/20261116T063428Z-the-application-of-ai-in-atom-physics-5-a1beb05a-8590-4660-86d6-d0ac1e646d34.json",
+      "?? backend/data/retrieval_snapshots/20261116T063712Z-llm-based-feedback-generation-for-progra-5-3a2ca0ee-8607-41f2-b083-a37f7de5930d.json",
+      "?? backend/data/runs/20260901T112231Z-llm-based-feedback-generation-for-programming-education.json",
+      "?? backend/data/runs/20261116T063428Z-the-application-of-ai-in-atom-physics-267a99da-8135-4573-9070-0fcbe223c78c.json",
+      "?? backend/data/runs/20261116T063712Z-llm-based-feedback-generation-for-progra-0aadc241-776f-43a9-baa9-b5faac8fe47e.json",
+      "?? backend/docs/Research_Agent_PhD升级_实施任务与验收清单.md",
+      "?? backend/docs/Research_Agent_PhD级Proposal_系统升级与执行方案.md",
+      "?? backend/docs/autonomous_agent_plan_zh.md",
+      "?? backend/docs/autonomous_external_retrieval_zh.md",
+      "?? backend/docs/durable_rag_zh.md",
+      "?? backend/docs/evidence_selection_zh.md",
+      "?? backend/docs/fulltext_rag_zh.md",
+      "?? backend/docs/native_function_calling_zh.md",
+      "?? backend/docs/phase2_review_experiment_zh.md",
+      "?? backend/experiments/",
+      "?? backend/model_catalog.json",
+      "?? backend/prompts/specialty_review.txt",
+      "?? backend/requirements-reranker.txt",
+      "?? backend/skills/",
+      "?? backend/tests/fixtures/",
+      "?? backend/tests/test_autonomous.py",
+      "?? backend/tests/test_batch_experiments.py",
+      "?? backend/tests/test_evidence_structure.py",
+      "?? backend/tests/test_fulltext.py",
+      "?? backend/tests/test_literature_expansion.py",
+      "?? backend/tests/test_model_options.py",
+      "?? backend/tests/test_multi_provider.py",
+      "?? backend/tests/test_native_tools.py",
+      "?? backend/tests/test_partial_results.py",
+      "?? backend/tests/test_phase2_runner.py",
+      "?? backend/tests/test_quality_repairs.py",
+      "?? backend/tests/test_rag.py",
+      "?? backend/tests/test_response_format.py",
+      "?? backend/tests/test_response_schema.py",
+      "?? backend/tests/test_retrieval_metrics.py",
+      "?? backend/tests/test_review_experiment.py",
+      "?? backend/tests/test_token_limits.py",
+      "?? backend/tests/worker_test_process.py",
+      "?? compose.local.yaml",
+      "?? deploy/Caddyfile.local",
+      "?? frontend/src/BatchExperiment.tsx",
+      "?? frontend/src/ModelSettingsFields.tsx",
+      "?? frontend/src/i18n.ts",
+      "?? scripts/"
+    ]
+  },
+  "evaluation_scope": {
+    "fixed_evidence": "Replay saved snapshots without external retrieval or paid model calls.",
+    "end_to_end": "May refresh or expand evidence; disabled until explicit budget and provider approval."
+  },
+  "runtime": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.7",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "gpu": "unverified",
+    "memory": "unverified",
+    "disk_total_bytes": 322123591680,
+    "disk_free_bytes": 13125230592,
+    "acceptable_latency": "not_yet_confirmed"
+  },
+  "configuration": {
+    "token_limits_defaults": {
+      "app_without_env": true,
+      "production_compose": false
+    },
+    "token_limits_mapping": [
+      "backend/.env.example",
+      "compose.local.yaml",
+      "compose.yaml"
+    ],
+    "environment_variable_names_only": [],
+    "secrets_recorded": false
+  },
+  "archive": {
+    "path": "backend/baselines/20261207-p0/baseline-inputs.zip",
+    "bytes": 838875,
+    "sha256": "44f26533a727ac6d4f330ef1e6b88c3d1a1f3ca477a2a2c75f8f02cf016b888a"
+  },
+  "files": [
+    {
+      "path": ".dockerignore",
+      "bytes": 106,
+      "sha256": "67782caa11f93173bb84149f7ec4620ec2c4e31a5f08963719e5053b0bef29c5"
+    },
+    {
+      "path": ".gitattributes",
+      "bytes": 24,
+      "sha256": "26a22b9ca33a52adab2211209f89eec27846bcdc5c38572ceead454eba8b94ab"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 401,
+      "sha256": "1fcba534e86d4a728c5ab32abefcd50234c1618381493365194fbcb428eee27a"
+    },
+    {
+      "path": "backend/.env.example",
+      "bytes": 818,
+      "sha256": "b2c74882b4b7fa29cbc3436793c0a91963977f15a17403787da49b3093988de9"
+    },
+    {
+      "path": "backend/.env.rag.sample",
+      "bytes": 889,
+      "sha256": "c47ecd06295e4f7acc85fbe7f8164c249727c551b1009de9f7d454e5b9078754"
+    },
+    {
+      "path": "backend/app/__init__.py",
+      "bytes": 2,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+    },
+    {
+      "path": "backend/app/agent_rl.py",
+      "bytes": 35961,
+      "sha256": "fb2b0396ad2570341d6a00fc7faf8a24cce600ad073b33095ffb2dbef4a5769c"
+    },
+    {
+      "path": "backend/app/agent_training.py",
+      "bytes": 4629,
+      "sha256": "d6ee141b9ca5338bc4adac8ca7bc794db06e5987fc11830c168398f5f7ab2e80"
+    },
+    {
+      "path": "backend/app/arxiv_client.py",
+      "bytes": 4751,
+      "sha256": "e405b1c8ca9ff5f468c71ba18564ec075dac1a080cc89e6ef958a92888f42db6"
+    },
+    {
+      "path": "backend/app/autonomous.py",
+      "bytes": 17410,
+      "sha256": "575e925e7b68d4c84b921c7787ae3f2502e06837493b3256ea070cd311883a59"
+    },
+    {
+      "path": "backend/app/batch_store.py",
+      "bytes": 4923,
+      "sha256": "55f6621c3dfd31c512610d4470c3b1f56a97df3de7516fdade553906160a6b6e"
+    },
+    {
+      "path": "backend/app/benchmark.py",
+      "bytes": 8645,
+      "sha256": "a8d6556a7c8c27c9aa53ee4b515b71fbd3a32b5729cbf483e4299136057e5ef1"
+    },
+    {
+      "path": "backend/app/config.py",
+      "bytes": 3565,
+      "sha256": "fe685bc712817e26a4878ff522b181aa706c6609d47b2b2463ad7675a4d544a6"
+    },
+    {
+      "path": "backend/app/crossref_client.py",
+      "bytes": 4141,
+      "sha256": "3c874cc7a12c57beecdee05661fe0c738be0f7b2a7095e6209235da1e79e5bab"
+    },
+    {
+      "path": "backend/app/document_layout.py",
+      "bytes": 11076,
+      "sha256": "07b352c8208defc524639e7bd327cf25215f9edeb795b77f31d5176e9462de76"
+    },
+    {
+      "path": "backend/app/document_tools.py",
+      "bytes": 6784,
+      "sha256": "182ea0c2e69b7e92c9250e78917a847b66e975ddeb7d7fa501ca8ced3f2069d3"
+    },
+    {
+      "path": "backend/app/embedding_store.py",
+      "bytes": 2375,
+      "sha256": "954ba66a8d888824d6fdf2a5eaba972f19a0f53f64007b7248c070e5e43eaa9a"
+    },
+    {
+      "path": "backend/app/evidence_audit.py",
+      "bytes": 4670,
+      "sha256": "066c0f31305121556925c17b24e9ebd9ae64779c8866b32fea5ded677157f2d8"
+    },
+    {
+      "path": "backend/app/evidence_chunks.py",
+      "bytes": 4521,
+      "sha256": "6b6e393fe09df2fbd9e7813bf9e664d32d4103e22a378a3fd9de9c0e465192d1"
+    },
+    {
+      "path": "backend/app/evidence_eval.py",
+      "bytes": 3122,
+      "sha256": "a96dc5cdf64b685c4279e5649f7216ea4dcdfe3dfb1d3f88bfb2a3d866a86932"
+    },
+    {
+      "path": "backend/app/evidence_selection.py",
+      "bytes": 6448,
+      "sha256": "5bb9a1e45763a5b5e42c7e396dda0b766b054eb0752af69944ae4bb3d09e3889"
+    },
+    {
+      "path": "backend/app/expansion_ranking.py",
+      "bytes": 3500,
+      "sha256": "7e3bdfcf598567e9ac193bc007a917b8862f5ee79ffd2bb42a606f258d7553ea"
+    },
+    {
+      "path": "backend/app/experiment.py",
+      "bytes": 7096,
+      "sha256": "7151576b109bd98a9fa7a756b943ec8fe8d7e6c3c05a2271253f60d817a42d29"
+    },
+    {
+      "path": "backend/app/fallback.py",
+      "bytes": 9403,
+      "sha256": "280d37a0142ee8529c1323b6b74410e201909e6ba1f502274c67cbac6439ec7d"
+    },
+    {
+      "path": "backend/app/fulltext.py",
+      "bytes": 15144,
+      "sha256": "defaeabbb93da4f521caebe533d83c9ed18b9a2895a593e4b206eab6898b829e"
+    },
+    {
+      "path": "backend/app/fulltext_store.py",
+      "bytes": 2008,
+      "sha256": "273be5422bdd309f185d2c1dc4d585aff1662f8b123a6e48ca18de6319977107"
+    },
+    {
+      "path": "backend/app/import_legacy.py",
+      "bytes": 4519,
+      "sha256": "05383ce697d88d92a325fbb08cfe31ac6583fce91c652d76e6090f3b8dd85aaa"
+    },
+    {
+      "path": "backend/app/job_execution.py",
+      "bytes": 9685,
+      "sha256": "317b19ef74d3351a86630193eaa4966ffa4b34baaa593bf3b8d9b0ffb29dace7"
+    },
+    {
+      "path": "backend/app/job_store.py",
+      "bytes": 6390,
+      "sha256": "75a54220b6e0d1482fd698a7dca8ac2bbdd2a5f5f04a3d697b7226af4f57d103"
+    },
+    {
+      "path": "backend/app/legacy_benchmark.py",
+      "bytes": 2913,
+      "sha256": "0e9827591f34dfcc28863e90945717611af9c7dff1783d5151520da40d7ed9b8"
+    },
+    {
+      "path": "backend/app/literature_client.py",
+      "bytes": 6914,
+      "sha256": "c434eb2fcbfc48780e9d643cc73a8865c7fbaaefb9d6137d702ce767a560dcc3"
+    },
+    {
+      "path": "backend/app/literature_clustering.py",
+      "bytes": 11043,
+      "sha256": "a999f2c994287c42d43f66cb2e6fcf58f0addf6598ecd92c6ffdc6a01879ac38"
+    },
+    {
+      "path": "backend/app/literature_expansion.py",
+      "bytes": 15232,
+      "sha256": "6e130b30a6097af4e6d219ef2b467fe14e882a38b328f93c8d10e2d5ae407a25"
+    },
+    {
+      "path": "backend/app/llm_client.py",
+      "bytes": 16573,
+      "sha256": "c6328ca172d73145c0c7672e88be03308c5415c11dacbc5d86defeb1ea07b2ad"
+    },
+    {
+      "path": "backend/app/local_reranker.py",
+      "bytes": 609,
+      "sha256": "3961fe454a4ca6bba79be524d4065f2fad0a602ff63570527f8ffb410b52cd77"
+    },
+    {
+      "path": "backend/app/main.py",
+      "bytes": 7892,
+      "sha256": "3addbf783ed5dba1630e4d43153fd26ff75a9d9bf426d0a567f40a4ab2539518"
+    },
+    {
+      "path": "backend/app/model_options.py",
+      "bytes": 8189,
+      "sha256": "b2ae86b74ae6de0f1d04b756d57ecfd75551a33de9a8a1e526351f1339a56b2f"
+    },
+    {
+      "path": "backend/app/models.py",
+      "bytes": 14032,
+      "sha256": "82aa0ccaa00688c7f9cf34c9fa53e09102909fdd6560df75a0caadaeabee0611"
+    },
+    {
+      "path": "backend/app/native_tools.py",
+      "bytes": 3048,
+      "sha256": "062b140ba0bbbfe665149d009e0511897260fc76ee4b219e820fb04d3478119f"
+    },
+    {
+      "path": "backend/app/paper_ids.py",
+      "bytes": 835,
+      "sha256": "93fcb484c062752f8e934a061fcd963d4e47232fadf2544d56f7b8afec2b4503"
+    },
+    {
+      "path": "backend/app/partial_results.py",
+      "bytes": 2966,
+      "sha256": "c0ceca544351e60383b26ed0adfc50aea5dce8a62a4b47fd3cee2311b2a78ce8"
+    },
+    {
+      "path": "backend/app/pdf_extract.py",
+      "bytes": 2126,
+      "sha256": "dbfd2da6afd686fca45a9ea59ad3c7f701198aac6dae74f27f61179b9550a6d2"
+    },
+    {
+      "path": "backend/app/phase2_runner.py",
+      "bytes": 13088,
+      "sha256": "02708209e7c8ecf0324528c795f4a501a55deca28fd80372f198521417a90c38"
+    },
+    {
+      "path": "backend/app/pipeline.py",
+      "bytes": 93539,
+      "sha256": "ecf5d0a0babf5caa41fb8ca8d1547d603abbe5a0c2855471d722ef77dd959cc4"
+    },
+    {
+      "path": "backend/app/prompts.py",
+      "bytes": 869,
+      "sha256": "4828a34eed3e06b851fc19d4fb0cf9ac2ada6cef44fe2ce726b7da44008ec5ab"
+    },
+    {
+      "path": "backend/app/query_translation.py",
+      "bytes": 2195,
+      "sha256": "402a8522cce3858744930c2c772350cb4950c300a6bc0162d964edd1e9fde448"
+    },
+    {
+      "path": "backend/app/rag.py",
+      "bytes": 12549,
+      "sha256": "0b410ce61a6f298d558193c020d9a7c639b1c25360d49c00d3f4d52c0c0493ec"
+    },
+    {
+      "path": "backend/app/rag_admin.py",
+      "bytes": 4485,
+      "sha256": "d7248eeb658f42f3bba32038d87008cb5e1cd27e82bbc576822b9bd70eafab73"
+    },
+    {
+      "path": "backend/app/rag_store.py",
+      "bytes": 9170,
+      "sha256": "b3c4d256d40f8cbab4c33782293636ce26ce718bc2f5d44034843481d9a6afcc"
+    },
+    {
+      "path": "backend/app/rate_limit.py",
+      "bytes": 1043,
+      "sha256": "5b7d130263997ed499b715b5f9ba1f3e67a6a4e601bd178dfebccfe6911d74a5"
+    },
+    {
+      "path": "backend/app/report_quality.py",
+      "bytes": 3065,
+      "sha256": "34b6c19b8c1969f59e2dcd8d9794ace638edabaa85928220147fffffa8fd9ccc"
+    },
+    {
+      "path": "backend/app/research_skills.py",
+      "bytes": 726,
+      "sha256": "b8ebc67a7aec26999331e0e3a8e441a4f66c04875c40305d1f8e3fb0123e8d30"
+    },
+    {
+      "path": "backend/app/research_store.py",
+      "bytes": 10071,
+      "sha256": "a506b1e0bdaadd97c1bf741182c07298751717b1d73e9c8405d1517bb454a964"
+    },
+    {
+      "path": "backend/app/research_tools.py",
+      "bytes": 14755,
+      "sha256": "95638a3b87a05c327121e03722e87dd234581308cde71b9d5698528337ea00e1"
+    },
+    {
+      "path": "backend/app/response_schema.py",
+      "bytes": 2281,
+      "sha256": "f2ce15d61696fdc5232ab4b7108a6d9629474f57ade0444bf99bba2883de0845"
+    },
+    {
+      "path": "backend/app/retrieval_metrics.py",
+      "bytes": 1157,
+      "sha256": "8cf54781837c102c54fcaf1673be9a253467e4bcaf982a2e9ca082f28c26e825"
+    },
+    {
+      "path": "backend/app/review_experiment.py",
+      "bytes": 18783,
+      "sha256": "b8b37a9b1dbb164607ebde1e8e54c34fa06bcb32792570a4cc9c60b43db4656a"
+    },
+    {
+      "path": "backend/app/rubric.py",
+      "bytes": 20839,
+      "sha256": "df66e60ccb89b3fb047df455e087556723e0bfae9ab11cb100ea1658afbc1918"
+    },
+    {
+      "path": "backend/app/schema.sql",
+      "bytes": 9331,
+      "sha256": "eaecdcd4935ee968fb74188ef939199892c2a336c9b77da2b0b5829cf494dc10"
+    },
+    {
+      "path": "backend/app/semantic_scholar_client.py",
+      "bytes": 4238,
+      "sha256": "2ab379df4a1d90d2077749ce52d9e7b38b54d892ad0868d21225bff2ea68a474"
+    },
+    {
+      "path": "backend/app/storage.py",
+      "bytes": 2478,
+      "sha256": "67824e36a2499412063c392ad4f523bdc2c0d6c1840f5804821f6050851eabce"
+    },
+    {
+      "path": "backend/app/tool_probe.py",
+      "bytes": 3338,
+      "sha256": "432bd96de0cc32f24cfcd4fc73335bc04b621cc6b09e162e24428c66150ddcc1"
+    },
+    {
+      "path": "backend/app/visual_crop.py",
+      "bytes": 449,
+      "sha256": "c1519b9cc2a6c24e8fea216e85451cf30d05f567c499459c32a8a90ef9c05709"
+    },
+    {
+      "path": "backend/app/worker.py",
+      "bytes": 4691,
+      "sha256": "45c236344aeaae53e4db21da264d4cd712322bb7e8ed60883299fd6792abb29b"
+    },
+    {
+      "path": "backend/baselines/20261123-p0/replay-cases.json",
+      "bytes": 1416,
+      "sha256": "8def5c6f10364352b7d3bd034f3b0d5e92e4fe68c4ea767da1836f177e878f35"
+    },
+    {
+      "path": "backend/data/agent_policy.json",
+      "bytes": 8232,
+      "sha256": "36f896cde1a19cc670b5892c2c57ae01d82971df6bb73437f0196ce8a96e6777"
+    },
+    {
+      "path": "backend/data/agent_training_topics.json",
+      "bytes": 2987,
+      "sha256": "af6da64761c6387c99ee0d7bfd201d3cb86ac007b74a4ebe5ab6e1e05fb16f0c"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T023356Z-atom-physics-5.json",
+      "bytes": 5240,
+      "sha256": "ebdbf3e38951af3c12cab9e58a5265721382fb1db03da721aeabd7e8ab4af86c"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T023625Z-atom-physics-5.json",
+      "bytes": 5240,
+      "sha256": "d39f26ec32627f77d49285d01e47db2473674627cf1cf32e0f96a4171563c4fa"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T025422Z-atom-physics-5.json",
+      "bytes": 5240,
+      "sha256": "dfe7040dff3c789305c7d76979442d991de3e4e84e7b0b22df5a568f542d6d1c"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T051936Z-the-application-of-database-in-market-management-5.json",
+      "bytes": 6165,
+      "sha256": "9ef09dff1e0bbf278584e4693437ea6276dffb4f514472be9ea2ddbd099fdc0a"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T052031Z-the-application-of-database-in-market-management-5.json",
+      "bytes": 6165,
+      "sha256": "f924a73f8a63e37783b4761cee6825602b4a321ad9f15446aa0b3d662d5e1c33"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T052057Z-the-application-of-database-in-market-management-5.json",
+      "bytes": 6165,
+      "sha256": "4ca0f57a17bc24b632e55539a24d0298379f7c033886aaa4b597fa702dabdff3"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T052107Z-the-application-of-database-in-market-management-5.json",
+      "bytes": 6165,
+      "sha256": "4707bdc65deb7be4342133b830358749bdf8589b6bbe29216e4f40f68cd5837a"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T061133Z-the-trending-in-development-of-galgame-5.json",
+      "bytes": 10900,
+      "sha256": "5a38ecf2bc6aa08d1d8b3b282883cecf70ea8bbc1ca31088ee9666b5d8edf89b"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T062117Z-the-trending-in-the-galgame-design-5.json",
+      "bytes": 19258,
+      "sha256": "088dddf1e3e1b64d6435a7a3d57856cd569f280fe65e517de008c44b5d620cb4"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260522T063031Z-the-tage-trending-of-pornhub-and-the-relationship-between-internet-5.json",
+      "bytes": 10851,
+      "sha256": "c1fa44c61314256b88ebca8f79e2927988761526f826ae76bff083caa7303b50"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T015149Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "caa40cc492e1f64d4847a0287229601283dbe012ee05c901e65af358d28fc7ce"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T015209Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "9c770514f50ca621f925e35739c818990b384146532d52eb69445ed77c74ca43"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T015329Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "ba19f479afed27ec75ef12cc41f05bf2ef8642b68923311bab31771130c8aeaa"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055118Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "01b4e5fd9b197a2450973413762152c50665dea8f929bf9ac868b1c66893a604"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055120Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "fbbd7dc2a6e98341e02f5541778cd5ff87f3effbfd83899ace5f1ad298c26877"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055122Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "f5a4f1ec580537b8649f4982f2ddcb9884b3e34c6b5cec17dc8a88b1a675e585"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055123Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "fa51128c7e9eae2ccaa97e6374329d639dc195beea0f6d64ccc3bd8652ef6389"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055125Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "b7e4070a226809bf9ddf3b705be3835a28988133eb720b36e16800d92558a6a2"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055127Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "f56dfeb333ffbb2d311e96a5376584eb9c029cf8a71fbcc2b80377c0456ae33d"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055129Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "735166c28ff99897e2d53df933200ce0720990d8ab12abe64b3deb202bb5e6a8"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055130Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "1ab971217f2c45317ade456ddbec91a3fa92e9b49b144b58b379ee5c50566d79"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055132Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "81ea2a6947efe6ab2b2069d881a20ff138349b63f576d1e4cb5cdfb7631eba53"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055240Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "aaee3083123af43b5db162dc7cde3c04f86dea32325c29d78ae3632bba7d9355"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055305Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "24149bc5d7a4d0412651e7f0110b2b5845a7d074116f192d6c5a4989040e9e96"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055330Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "79f431ff056a89fa5044e5c7a6859044b1000ddc7b316d812d1f8da9b28cf4b9"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055343Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "ac58c24e0b539d885eb00dc277721c804cbf5697724dde91f81f31a65512d512"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055516Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "37c37910df0c82df4c44cd050e8d2936dd21a7168a4ed0954154cfe41e345f9e"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055638Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "bfa0b95c8804ab4af070225dbed551ac8380b28e5937a29092fa5e8b9b52a4e4"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055809Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "d0b465159b68f903b9937bc9294fcf4c2cbaca3ac05cbc09d19ead6860f03a72"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T055925Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "6c55ccebc920854b2cfc361782c8ce515478ffb37dc635fd2233b45d2dbfa0f9"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T060040Z-the-application-of-ai-in-atom-physics-reserach-5.json",
+      "bytes": 18221,
+      "sha256": "e6dee76b225e2d824589e7381a96787449cc6460f68cd539436731ad495aec92"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T075733Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "59f0da133660b9e4da85700a03a0cbf6439288836177dd009225d4747e11220b"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T081833Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "08a81c08034f928c83338a7783c95dd1fde270a2c2256bd5cd5c505a13faee7a"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T083944Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "5bef050f6d999a05ccac6fb546c06f269abe758e17bcbe7d6c55fa7dc6f8f4c7"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T084105Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "108a586b3b60df684240bff086896c7374bfec011b02825d8b5d6493f434819f"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T133709Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "531777e0f00b5a31f2215c64e66d9ea450ccf2e04d3617efd74b64289b3c6bc2"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T134318Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "ede77e5960e338c58927855aeb64dacb26f82b8ca9fa052a2435fd6c9a5eee90"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T135623Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "f81fb61e636f9c96d20efdac5fff78bb9b6564b708c02615d2d730b06e421c60"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T140204Z-the-application-of-ai-tools-in-mental-treatmeny-5.json",
+      "bytes": 6534,
+      "sha256": "c45e3d3b8ea417db9d658034fa92c4830148bdbf5f5b0bb248e74d1514d97abb"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T143949Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "15e6b67a876d85ead092776c1c6798f48c3d891d2b94745c82e87d704c71dfdd"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T160653Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "dc530bde6b9ed509195b13d1131dea5b469bc026588e3c8d26e131d2b18b60aa"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T165646Z-the-application-of-ai-tools-in-mental-treatment-6.json",
+      "bytes": 9595,
+      "sha256": "c59734893ef4b4dc6f34a7041281c352c9cdeb5d15f2f22361cb8a459e379c41"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T175021Z-the-application-of-ai-tools-in-mental-treatment-6.json",
+      "bytes": 9595,
+      "sha256": "d9b944448834fa83909437b0ea6ada454247f5c19fe4b13220bdbce7bd6b0b1e"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T192754Z-the-application-of-ai-tools-in-mental-treatment-5.json",
+      "bytes": 10171,
+      "sha256": "c4ffad634fc6f36ba60df00bdd35a4cc388572dbc828df1e66197dc6b568aca3"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T220828Z-interpretable-internal-representations-for-enhanced-safety-and-controllability-i-5.json",
+      "bytes": 11137,
+      "sha256": "c536ae3517a9ebf764751d0b667d73ffc638c963ad84672ac40089443ff5b237"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T222710Z-interpretable-internal-representations-for-enhanced-safety-and-controllability-i-5.json",
+      "bytes": 11131,
+      "sha256": "9047153325a62dbbe28af636ba26f2f6bb3b5eb428a350d3af22c571eafad011"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260523T233547Z-interpretable-internal-representations-for-enhanced-safety-and-controllability-i-5.json",
+      "bytes": 11131,
+      "sha256": "aebb139b251fe36f457bf4a80e2720be914db088700fffbea826a3f0e33a394d"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260524T115611Z-regularity-and-singularity-propagation-in-stochastic-partial-differential-equati-5.json",
+      "bytes": 3631,
+      "sha256": "cc0c700ef29ffd2f9482803b2f39452fc047567a1e95c21126d5c27ab80e8247"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T043808Z-llm-based-feedback-generation-for-programming-education-5.json",
+      "bytes": 6204,
+      "sha256": "cbd4fd734b830cc0f3fd8c3123e205860152180a8607b00417895d5f38f7ddb6"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T050921Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "46298f23a92677ce42a3fafdf1aba1202d8b90f12f57da444db3bae9c4f969dd"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T051239Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "73922a6bbd9a863de5cfc63b616828bf9a90d10d75ce8361d4cf6bf3065d1a92"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T051347Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-5.json",
+      "bytes": 8175,
+      "sha256": "d261c81bc3bc68abe937ef218a0e71f1462f9b7d034ec9cb36c8dff39415e406"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T051438Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-5.json",
+      "bytes": 8679,
+      "sha256": "e0fc76f1e011e46765fc33d7ea1c490fdd6f7193ec8d6d3bd0963e2e8a2a621d"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T052737Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "267d4fed8031a4a937c652d7f16fd2ded7ca7d82e1ae581bb69b7cbfc4bb7935"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T053230Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-5.json",
+      "bytes": 8175,
+      "sha256": "42447e4d63db925614a9600fa64f64500621f380d3a2b553a4702a785820f234"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T061158Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-3.json",
+      "bytes": 4477,
+      "sha256": "ae52c34ad07175c7f512ebe9da9212848217fed27eaac2de504bb476acba9701"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T061518Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-2.json",
+      "bytes": 4397,
+      "sha256": "0d4ff711d604a5b86a78ce9f8b498724c96c54c2f74dad4e43eb31d88de53633"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T061918Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-2.json",
+      "bytes": 4017,
+      "sha256": "843d3451de6a08422f9b4f7ffc343c74adccb8af91c6b70d6ebc6b1a9030f152"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T062238Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-3.json",
+      "bytes": 5251,
+      "sha256": "a71c0a11a7cf8f2ffa2d13a8aee9297bc20c2f98a416fd2685e2cb9094b4a863"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T064136Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "d13f1909351adebe612c38e50ccbaee94d8ee47f43d212d7fc191f43e266d685"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T064513Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-4.json",
+      "bytes": 6268,
+      "sha256": "a8394406ac35767a8e370cc58df5a827f9b651cc2d3f4e5c8ad0916884153499"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T064800Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-3.json",
+      "bytes": 4402,
+      "sha256": "0f2aedc4e7726ee7db997c9cdad2db78b7a764760daaf05877957f1b8dd7e6f2"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T065057Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-2.json",
+      "bytes": 4810,
+      "sha256": "3ab8593c9ba1f696948711bc37855c0b51a99bf53e9170cc843f9960591e99d5"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T070245Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "3945b4e1a40f22aa96ed8baf499eff07f66e7d13aa9237a4f3b493dd61a49524"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T070607Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "5e9efd570f23c8ca413f03a0b8c826e189c1f71e9886983dee269097e3927bed"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T070916Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-4.json",
+      "bytes": 5700,
+      "sha256": "94b80c2233118300d7176c9fd310a331fab49c1d03069ab96e03ba13aedfb96f"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T071242Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-3.json",
+      "bytes": 5251,
+      "sha256": "ba162942e02db0a2475978105312ddfd53aec36a21c66e99ea9dd501e0f3866d"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T073124Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "16b511088a40b42615f4b61696a85cd153890f024ad5a71a1618ec73cec45d22"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T073353Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-4.json",
+      "bytes": 6268,
+      "sha256": "0106ed95afd70551caee13ff3b5db5efc3cc01e1990e755597c33f8838341ab9"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T073617Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-5.json",
+      "bytes": 8175,
+      "sha256": "2b1059e92c1b2894c58df123b323a853df96c9deec1d7195b938a24995e1c682"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T073847Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-5.json",
+      "bytes": 8679,
+      "sha256": "07637449a2d8b7f7264828edef4e6066615e66b429037188dc3246d4f95cdfb9"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T080723Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "f02401545bfe1cf64f142f6bc9c853bf1eb44c005db905ac3e6aa32e2045a14a"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T081019Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "bb725af1214616888c68ab56802faab73723e5a3daa9151d448d20939d256cb5"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T081309Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-6.json",
+      "bytes": 9595,
+      "sha256": "698c1fbd13eeb31bd04035e3b617c84e6bd59eba1714afd95ee39da7d244deff"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T081633Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-7.json",
+      "bytes": 10709,
+      "sha256": "755bc73b1c0f579fd789d3647b59186956f7bee59ff85f44d3ec0840e58e7321"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T091400Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "71f61e8d1390f124f5b3b55e016dcf29599f83f8188c604768ea07912fb36ab2"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T091713Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "dac519053848022dc0cc613a782aa01609c38f6ebaacf0cfaa2c0a58427a19ad"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T092011Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-6.json",
+      "bytes": 9595,
+      "sha256": "dea6e387f757285c3206cc340811d1aedf4d1b69eab1ce509e936297724d799a"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T092345Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-7.json",
+      "bytes": 10709,
+      "sha256": "f1018be9b9bdd0815682c5d6d655b758917962d8d3c85526bfa503f2e08425cb"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T155929Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "d4501d085dade0d63192fff6747f720091e887d6d8d502cb7bbd205aee795c33"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T160223Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "f40cdb0223c1a406052f04033f8bd8b8639e6d15b543f712c9bc7b8d986e0e61"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T160457Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-6.json",
+      "bytes": 9595,
+      "sha256": "e08ae9ad246abcb0e5651b1d124234f1054743400d452741662a28cbd418e84f"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T160755Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-7.json",
+      "bytes": 10709,
+      "sha256": "5e4eda45c14dc9f0be2d8aacdafe59eeb3f16de19434eb074baaf0f166d654e5"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T175908Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "0796d7dae1229a40399d89067e9eddbad32971a574f7abc36e6490ff90172e0b"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T180221Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "5e9f221641720341b0aa75c0f61e71f2deb5344d523e11033c66779de102b178"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T180539Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-6.json",
+      "bytes": 9595,
+      "sha256": "9d6d7fd0dd61d862289ebf45c4dadba59c653bccca11a0fab0790b965a501a3f"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T180840Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-7.json",
+      "bytes": 10709,
+      "sha256": "0fbc0074387eed6ad1980f5be36a24bac7893e2ba1fd65eeaa2880303141ae14"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T191123Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "0e11f94575cc7db758cf90494f375fbb4e2a2f7f903f06b06b96b8dbe452cbec"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T191444Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "b1d77a030d4593bb497b7e060468ee79d44c8b281a8164c1d8febb2797a844fb"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T191843Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-6.json",
+      "bytes": 9595,
+      "sha256": "951b50a29d3c38722549a5cd83ecb7c2b3dc2434f3f623f00305873f35aa1fb7"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T192246Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-7.json",
+      "bytes": 10709,
+      "sha256": "c3c34e3fc40e3d3b3ef1c897d9e50897c1e69ff9e4ca6bb3a282311024cd4122"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T195032Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-5.json",
+      "bytes": 8679,
+      "sha256": "b00bb0de181e348b05c63b53ebc2a7218b7d5c330b3a6737620665f16a5fde75"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T210508Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "401b4afa2ad5527a9d1d83d4a44569c13f0f18c4d70fadaba4a4a809a3f2e255"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260527T210828Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "14b3716a8da462871cee205e21bd0705fac355f53d3269ccbb6829533fed806c"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T045023Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-5.json",
+      "bytes": 8175,
+      "sha256": "caa1e9fba329f93f43944450464df195ace5feed2c1e5fec222fa8d3b3d16db5"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T045432Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-5.json",
+      "bytes": 8679,
+      "sha256": "b8fb06e6a928f4b825d2d57feab6dd6d6fedd9106550cabbafb7a1db0c5fd6af"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T080750Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "9bbf06668f565dadf6b28184ef8baa127aaf1b39fd817e77f986f1c5fbaee933"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T081251Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-6.json",
+      "bytes": 9514,
+      "sha256": "f79f4728129b4f8d163a7fc266679029188a79e48327ec73d18664fe0dd9d415"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T081805Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-7.json",
+      "bytes": 11658,
+      "sha256": "e7edf632cb0d7f74c9d35a3daee398fd3994e48d378a8e3efc0165e4a79ada2c"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T082214Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-8.json",
+      "bytes": 11076,
+      "sha256": "a5ced813de7991635e72628d3e154cd9c7847a9e63f45cf05dba3c8135826c85"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T083038Z-investigating-hallucination-propagation-in-retrieval-augmented-llm-systems-5.json",
+      "bytes": 8880,
+      "sha256": "1a7798b5776a0ab166d8101a112c5ec24db0c10f31ce2c5bb9d50fc0908ec218"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T103533Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "5b5b4ef67ed91ee876c54525637a3cb4dd0fd569034161f1a2362d4f21bf8007"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T103747Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-4.json",
+      "bytes": 6268,
+      "sha256": "a7202f90d82ab2be3765a24b93128746a922e075d3a4cc2fadf7a10366e0cc32"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T103935Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-3.json",
+      "bytes": 4402,
+      "sha256": "bf9fe71ac5161e96ada8d5cbeaeb39bb054872513a9bbea100ebf737b3e776cd"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T104128Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-2.json",
+      "bytes": 4810,
+      "sha256": "9fb46ffee6783fadf927d62f2c1fab8627011cd73bbd3e4116ecb2c3ef50c672"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T113255Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "bb4c0709364e8e23101afd18e012bbce423cbfbc8f69c99feaf1acd681b95b4d"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T113500Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-4.json",
+      "bytes": 6268,
+      "sha256": "99a666a2e6e5418cc83647df5300e816c3cf16fd73f2543dcd736f808e65851e"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T113639Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-3.json",
+      "bytes": 4402,
+      "sha256": "e916281534d67eea9a634b606200b0c8c4591a7dc7ce68a046d8b32ad0623667"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T113825Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-2.json",
+      "bytes": 4810,
+      "sha256": "5e19709118b2c57056c40c1cc4c6045a981511bb11c674020d2e250b7885c574"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T131851Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "4bdb9e6e3aa39de5432182fb577a5a586be0c4462e941f2518f3293e3a6ef5fe"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T132416Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-6.json",
+      "bytes": 9514,
+      "sha256": "c53f348aca7efe19f3987a6ea061b08412ac2ef933c70c5f54889c0db902f041"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T132927Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-5.json",
+      "bytes": 8175,
+      "sha256": "6d591b61cae75b22f4f1359fcd2f727e73ae4950d60021db79a551ddfe0ee61d"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260528T133449Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-6.json",
+      "bytes": 6806,
+      "sha256": "dacd828740e79530c3b24bc4f5cec220cf134b6f23e15c7d6c2a941bc14198b6"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T005825Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "760fd904ad47785c43cbea1bafdcfcd18287bfa0e47446940f34ec665e225da6"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T010232Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-5.json",
+      "bytes": 8175,
+      "sha256": "0806798cdb1614cb97e949e6ba399ccfc7b17a6fb8c632dadd89387dfa18980b"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T011332Z-privacy-preserving-federated-learning-for-healthcare-data-analysis-5.json",
+      "bytes": 7186,
+      "sha256": "5182291eed6cc1131c9e1305db1d060957e818d20f047f9d49bd1dbe8ead7195"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T011740Z-human-ai-collaboration-in-scientific-research-proposal-generation-5.json",
+      "bytes": 7392,
+      "sha256": "cc21c38dd91c9b53b8ced0e81f4ed042af0edf2f70987479d24b889f80a802ea"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T052558Z-interpretable-and-controllable-large-language-models-for-high-stakes-decision-ma-5.json",
+      "bytes": 8385,
+      "sha256": "fec08d3f2e036840cf5d82221bd9e94840ddd06495d8a8e28b24674bacfd3c68"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T052928Z-multi-agent-reinforcement-learning-for-dynamic-resource-allocation-in-cloud-comp-5.json",
+      "bytes": 9116,
+      "sha256": "99374608a9209e3291c31e25c9e1174df25be01033f14b04113aa1e1c834ea19"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T053221Z-robust-ai-systems-against-data-poisoning-and-adversarial-attacks-5.json",
+      "bytes": 8175,
+      "sha256": "bee51d2268e47bc84f5790804821e25154a03709d95b8baddfe9f393e14576fd"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T053507Z-graph-neural-networks-for-large-scale-knowledge-discovery-in-scientific-literatu-5.json",
+      "bytes": 8679,
+      "sha256": "66ee5fd4be84b733513d7a82e948ae40b78b7914acca8f1be54d4ac9ed09f3ee"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T053840Z-privacy-preserving-federated-learning-for-healthcare-data-analysis-5.json",
+      "bytes": 7186,
+      "sha256": "d87cbef3cb31c44e667ab654c3c6687bbd6f41269e9090ed82e0530dc87b8424"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T054117Z-human-ai-collaboration-in-scientific-research-proposal-generation-5.json",
+      "bytes": 7392,
+      "sha256": "29320cf20d4e46e6d9d5388b69001f91b9da9acef74b3f8dff6ef96b1f29d982"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T054438Z-ai-driven-detection-of-advanced-persistent-threats-in-enterprise-networks-5.json",
+      "bytes": 9579,
+      "sha256": "319582e28f7332eb372b092947e62fc6b4aee17df682864a32ebd75079142576"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260529T054756Z-post-quantum-cryptography-for-secure-cloud-and-iot-systems-5.json",
+      "bytes": 10106,
+      "sha256": "519014c46d809c1067940aba80cdee458c265a4e4c721c35dc829e545c4549ff"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20260901T112045Z-llm-based-feedback-generation-for-programming-education-5.json",
+      "bytes": 6204,
+      "sha256": "05f0ede44ab837e45b71768c0a5ea636e835b73c02c17fc60228c56eb8896d40"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20261116T063428Z-the-application-of-ai-in-atom-physics-5-a1beb05a-8590-4660-86d6-d0ac1e646d34.json",
+      "bytes": 22598,
+      "sha256": "920e8b43bee21e3fd9577ee927a94d592c199e0db9a3432e9030b1032c96f4f1"
+    },
+    {
+      "path": "backend/data/retrieval_snapshots/20261116T063712Z-llm-based-feedback-generation-for-progra-5-3a2ca0ee-8607-41f2-b083-a37f7de5930d.json",
+      "bytes": 26248,
+      "sha256": "f141d959a66e16de6549d7883a118badb620a3974eb77e072572a185fc184e50"
+    },
+    {
+      "path": "backend/Dockerfile",
+      "bytes": 919,
+      "sha256": "0a24574106b372bc3dcfb9aca90cc0fa5f223037b6b2a2a8cd7ab26cd608641c"
+    },
+    {
+      "path": "backend/experiments/phase2.json",
+      "bytes": 293,
+      "sha256": "6be64ce309cb61291fc6cf3ffdd6a90dc0afe1a146b0de8c7b48abe5680c8973"
+    },
+    {
+      "path": "backend/model_catalog.json",
+      "bytes": 11719,
+      "sha256": "0a1156dbe68b22c7f527e02f4d3f4a1212bbd61e8334011298df7cb442c8db7b"
+    },
+    {
+      "path": "backend/prompts/bad_proposal_pattern_detector.txt",
+      "bytes": 1181,
+      "sha256": "c5cc33584646e79875747c6e6fdc02acf65b16a53b0003c9603f010bb1decd5e"
+    },
+    {
+      "path": "backend/prompts/baseline.txt",
+      "bytes": 755,
+      "sha256": "a92a74b396847c5492fd5b177b9f800531e96090b530389c8b362084f900d802"
+    },
+    {
+      "path": "backend/prompts/blueprint_compliance_check.txt",
+      "bytes": 608,
+      "sha256": "562b75cde09fa35919823ca490306e5cf8bce4633e28f4bc6f2161944534d941"
+    },
+    {
+      "path": "backend/prompts/claim_evidence.txt",
+      "bytes": 907,
+      "sha256": "0f8593464122a75ab18d3655e6237df4e440de3169727a671ac9f3a4e5e82f36"
+    },
+    {
+      "path": "backend/prompts/concept_definition.txt",
+      "bytes": 1150,
+      "sha256": "bb6cf7d4680659c0f84e68e04c434896a76349daeb6a15b56f2d78c89d5420c1"
+    },
+    {
+      "path": "backend/prompts/contribution_type_router.txt",
+      "bytes": 1351,
+      "sha256": "f8c34786c3778936fc34b7d8383569998a2e7a52b37b22867ce9d7a074a79c7a"
+    },
+    {
+      "path": "backend/prompts/domain_router.txt",
+      "bytes": 1075,
+      "sha256": "eef962d3ea580a79b43dec093582c0871e93feff7591ca3823951af75cfbb2cf"
+    },
+    {
+      "path": "backend/prompts/evaluation.txt",
+      "bytes": 2757,
+      "sha256": "7ad6d87391143494ba2e6258dcafcb79bd5f966c72c09e0422c3113b889efd06"
+    },
+    {
+      "path": "backend/prompts/evidence_claim_alignment.txt",
+      "bytes": 1386,
+      "sha256": "8f6e3886fdd0f74f016c1d74508abc363d2ba69957abf8d949e37aa2f62840ba"
+    },
+    {
+      "path": "backend/prompts/evidence_notes.txt",
+      "bytes": 1027,
+      "sha256": "7e8ea21d70c1aef45e752dc4a167bac038bb5f6f9be81b524faaeae07af90628"
+    },
+    {
+      "path": "backend/prompts/failure_analysis.txt",
+      "bytes": 838,
+      "sha256": "e393a87c120eca791cd17da2e71a003c543894267610a2734862ee3982f3a012"
+    },
+    {
+      "path": "backend/prompts/hypothesis.txt",
+      "bytes": 649,
+      "sha256": "915e6aad2951ef4726f39bc15826327d7b964b06859a1cbdb3e5fcae1a1c0529"
+    },
+    {
+      "path": "backend/prompts/literature_summary.txt",
+      "bytes": 233,
+      "sha256": "9442a8c46c9b30aa37f880ae1789532f2ac5b0ffc40e3ab63ed26f814b6ea17d"
+    },
+    {
+      "path": "backend/prompts/literature_tension_graph.txt",
+      "bytes": 1082,
+      "sha256": "638f5b2ae6b437559ba0c6ea2207430502e87411dcff538d84eb41b0c5337a5c"
+    },
+    {
+      "path": "backend/prompts/methodology.txt",
+      "bytes": 1869,
+      "sha256": "e2b377718eda6ee9d79e55e5eb8d2ada69a57b05d34fea2f11f3796107477a2c"
+    },
+    {
+      "path": "backend/prompts/novelty_contribution.txt",
+      "bytes": 1041,
+      "sha256": "70d1cf35cc95c75140dda65a75ee45b71b9f985cece79c3c2ed66f2010fad48a"
+    },
+    {
+      "path": "backend/prompts/operationalization_causal_check.txt",
+      "bytes": 1448,
+      "sha256": "2515370d8ff02e78d45b015fc3b7a954eb7d018de5276a1984b7299cef8a0afb"
+    },
+    {
+      "path": "backend/prompts/phd_contribution_design.txt",
+      "bytes": 1858,
+      "sha256": "d099c497b788c72cd0934943f00aa5ec3561c8d7f59e64b8564995cf3dd919ff"
+    },
+    {
+      "path": "backend/prompts/pre_proposal_critique.txt",
+      "bytes": 1567,
+      "sha256": "d485fe4b15c22f30d6d70f188f34def7bb26ce1be0eaff6d7a25f771e675ea30"
+    },
+    {
+      "path": "backend/prompts/proposal.txt",
+      "bytes": 2266,
+      "sha256": "dfe885b5920f19a14c305f86b1a60ecc38b8aceb945622a9e64957202df60c5d"
+    },
+    {
+      "path": "backend/prompts/proposal_critique.txt",
+      "bytes": 7479,
+      "sha256": "7ab27b99373b27b4e07f61e6ad754fd199aabcb78992f4be38b2d0af5ea56247"
+    },
+    {
+      "path": "backend/prompts/proposal_logic_graph.txt",
+      "bytes": 2976,
+      "sha256": "a30a7649f120a93cf155c76385c4665f646eb7c99c0b56c7836dfe6ab149bb79"
+    },
+    {
+      "path": "backend/prompts/proposal_revision.txt",
+      "bytes": 4577,
+      "sha256": "69a6defeaed566caf7cd5981ea66756b7842384956c8bc4feedb3403c7f0d372"
+    },
+    {
+      "path": "backend/prompts/research_gap.txt",
+      "bytes": 1037,
+      "sha256": "18768d8ff2a8d7b037be13e0a2bd54a4324df9fbabd690c2be364446b1193d7d"
+    },
+    {
+      "path": "backend/prompts/research_problem_blueprint.txt",
+      "bytes": 1988,
+      "sha256": "c4e439312e4acf3ba4805a88fe3389f63d1cc54ceab78630daac32ca87a35221"
+    },
+    {
+      "path": "backend/prompts/research_problem_validity_check.txt",
+      "bytes": 1271,
+      "sha256": "ffa1fd412682d9001676f91c0978e0595bdfa1c89aca64e175aefe3555861f90"
+    },
+    {
+      "path": "backend/prompts/research_question.txt",
+      "bytes": 639,
+      "sha256": "2b53fec0e378c84414bff9eb334cfa7d50d49ed0e32cd76fafa2e05b9fdf3b44"
+    },
+    {
+      "path": "backend/prompts/research_scope.txt",
+      "bytes": 970,
+      "sha256": "89428b84515b28f9f1c6b3c6cbca3d7f9f3d4259b5704ffe183f77e44bd04f7a"
+    },
+    {
+      "path": "backend/prompts/revision_verification.txt",
+      "bytes": 878,
+      "sha256": "4d608563a9a67b9177ddb27f5aba4aab52f4aff317852bbe5d6e2962cb80da5e"
+    },
+    {
+      "path": "backend/prompts/scholarly_positioning.txt",
+      "bytes": 446,
+      "sha256": "0efce89d6a6fb39d94d7353a908d5e66b969bd839c04cc251a8b25908f96618a"
+    },
+    {
+      "path": "backend/prompts/specialty_review.txt",
+      "bytes": 481,
+      "sha256": "f04708f767583acdf1f243463f5f54c4a7e539176b648359687f93e9573598a8"
+    },
+    {
+      "path": "backend/prompts/target_85_revision.txt",
+      "bytes": 3463,
+      "sha256": "4e22c474fc6fa1cdd0b85f276daef44227789dd3451fe192c20b862b4e362808"
+    },
+    {
+      "path": "backend/prompts/technical_feasibility.txt",
+      "bytes": 980,
+      "sha256": "5735abadad63cb80e5a05317fc41adf1afa26aeb54b4698f9dd7168f25cfb05b"
+    },
+    {
+      "path": "backend/prompts/theoretical_mechanism.txt",
+      "bytes": 1383,
+      "sha256": "28a31b9459d9d94eec1b2a04f5417910f790e81a42a34aca40401a513812e308"
+    },
+    {
+      "path": "backend/requirements-reranker.txt",
+      "bytes": 99,
+      "sha256": "03796b897dce0cec8e8f41b31574d9c127a03acda366d2138fcfdd8adf603617"
+    },
+    {
+      "path": "backend/requirements.txt",
+      "bytes": 176,
+      "sha256": "8a62821c12f3ec3f291417385e95bad4d965cfcf1eaff47233a392df14e8d020"
+    },
+    {
+      "path": "backend/skills/critical-review/SKILL.md",
+      "bytes": 2039,
+      "sha256": "e327f09c84ae4c454c61b009c5e10276518cb8b572b8434187b4a21e930b0ec6"
+    },
+    {
+      "path": "backend/skills/evidence-grounding/SKILL.md",
+      "bytes": 1073,
+      "sha256": "3868e8b5e36cbef615f12a90f5cdb217b02aae27195380d95a566344249b4a73"
+    },
+    {
+      "path": "backend/skills/literature-research/SKILL.md",
+      "bytes": 1802,
+      "sha256": "f43041d3fa2e8e133429146132466c807e1bf39f2924784f835d6713306648d1"
+    },
+    {
+      "path": "backend/skills/research-design/SKILL.md",
+      "bytes": 1615,
+      "sha256": "1eea9871bee51e87e470998a552de88063debfc84583a251b64a996da3f0c94a"
+    },
+    {
+      "path": "backend/skills/research-reporting/SKILL.md",
+      "bytes": 1467,
+      "sha256": "7701296c8a09fa0a3ea32d11c9167570af0352d872d810a115755b462cd66505"
+    },
+    {
+      "path": "backend/tests/fixtures/conflicting-feedback-5.json",
+      "bytes": 1767,
+      "sha256": "4739a0200314f1abc9aaa39cd904797f2382b51db34e2a261847141c222937d3"
+    },
+    {
+      "path": "backend/tests/fixtures/expansion-cybersecurity.json",
+      "bytes": 23661,
+      "sha256": "534eee35f7c6f04ec450af0b159d2b2093c129a8179147d5d65670116e074d7e"
+    },
+    {
+      "path": "backend/tests/test_autonomous.py",
+      "bytes": 15675,
+      "sha256": "17f906a168acddefe3fea2af5bc3d2f5d880c947d6b52755282079dd7212619c"
+    },
+    {
+      "path": "backend/tests/test_batch_experiments.py",
+      "bytes": 6529,
+      "sha256": "51201d340fe434d24edb547a2ced163bbe49a82f3f432fc7862dc47f9c221b62"
+    },
+    {
+      "path": "backend/tests/test_evidence_structure.py",
+      "bytes": 3843,
+      "sha256": "aa5e868c02fa93aa57d673742e76a954b015a1022f79c3587a6f0b5f7aee0d16"
+    },
+    {
+      "path": "backend/tests/test_fulltext.py",
+      "bytes": 11397,
+      "sha256": "b8d2b8ff94a5765a186091976c84df105d8b16dc59ed1e16a5ee164e7fbf7c7f"
+    },
+    {
+      "path": "backend/tests/test_literature_expansion.py",
+      "bytes": 21401,
+      "sha256": "0bbfdec197433ca62e71f59054e70668731364cc35c43752668bb2b840a91098"
+    },
+    {
+      "path": "backend/tests/test_model_options.py",
+      "bytes": 6514,
+      "sha256": "6733f9390e783d169a92abbbfe9d18146d4788b82e78fb981039f1c3687e2296"
+    },
+    {
+      "path": "backend/tests/test_multi_provider.py",
+      "bytes": 5142,
+      "sha256": "9678134fd4d3bb09687072a0a62665ab4858fda5b9c648c5f832fb98246907bd"
+    },
+    {
+      "path": "backend/tests/test_native_tools.py",
+      "bytes": 11486,
+      "sha256": "f4fd4adeaaa85e74b1a6e38ec8d39a1bb80f109d21a6ad29ea09d2da94cdec1c"
+    },
+    {
+      "path": "backend/tests/test_partial_results.py",
+      "bytes": 5291,
+      "sha256": "8e7619422e3ad8980d21374c9de12db15f9b2b80008d77a730f46ed69bdb5636"
+    },
+    {
+      "path": "backend/tests/test_phase1.py",
+      "bytes": 21459,
+      "sha256": "faf28e518ff25507cbd3b358df727283273597a0cd920430338c6733dc7754db"
+    },
+    {
+      "path": "backend/tests/test_phase2_runner.py",
+      "bytes": 4410,
+      "sha256": "c9e49d59b070a8d4d799aeb48b8ad7608f9b59a516afb42f7586303582956c4d"
+    },
+    {
+      "path": "backend/tests/test_quality_repairs.py",
+      "bytes": 9236,
+      "sha256": "76f174e664adbd63a9fd838e9bd7172d3edc8621e670137a251ac93a80d07edc"
+    },
+    {
+      "path": "backend/tests/test_rag.py",
+      "bytes": 11772,
+      "sha256": "e92b81503fa75416036b5464969abb95d6be34d05a6b1c38a5bb093a71a2038b"
+    },
+    {
+      "path": "backend/tests/test_response_format.py",
+      "bytes": 4408,
+      "sha256": "510e165684915840415b3fa012bb879acc6d8f9a9f6a220a2f89752663e410d6"
+    },
+    {
+      "path": "backend/tests/test_response_schema.py",
+      "bytes": 2028,
+      "sha256": "160e45a12f13238411294fedeea3ad4bad84d9834dd90783176ae9f9c068bb19"
+    },
+    {
+      "path": "backend/tests/test_retrieval_metrics.py",
+      "bytes": 531,
+      "sha256": "f4e7cea1c2ea36cbf459de119e9a3c2bcea84ba98e0cc07e055377e392a9349b"
+    },
+    {
+      "path": "backend/tests/test_review_experiment.py",
+      "bytes": 8020,
+      "sha256": "3d7bca00f38466a149e78300a68c92112fa71b58d3679ee0b9a673c3352ce90c"
+    },
+    {
+      "path": "backend/tests/test_token_limits.py",
+      "bytes": 7284,
+      "sha256": "850d26db6bbdd818269d6ec8ef43252faf156f5da6600e295187f9ebd4b6d9ef"
+    },
+    {
+      "path": "backend/tests/worker_test_process.py",
+      "bytes": 1946,
+      "sha256": "655a6643b42e42a58195bf4fa31c0e1dae206df3ef89784cd19c0387fe8b9578"
+    },
+    {
+      "path": "compose.local.yaml",
+      "bytes": 1797,
+      "sha256": "7c05778df7c4cc99951153cac1032684784b6fa19872d6bc19d6442b309617f1"
+    },
+    {
+      "path": "compose.yaml",
+      "bytes": 4783,
+      "sha256": "38619f1ccf905583e05929b868b68022dfe0636d183b0d0793f143e71f0bbeef"
+    },
+    {
+      "path": "deploy/.env.example",
+      "bytes": 1058,
+      "sha256": "2be5dab05aefdfe860708c7e5f1953cb3e2814bb31a6f5453c22262c5de7aed3"
+    },
+    {
+      "path": "deploy/Caddyfile",
+      "bytes": 522,
+      "sha256": "5c9daceceb2df6f3a139578941cd410f346d19e0faf14ac73f3bc64cbccf9e63"
+    },
+    {
+      "path": "deploy/Caddyfile.local",
+      "bytes": 375,
+      "sha256": "370a029f580fb8a05f133fddec0d32617e77eb98591bc484184d284f83c6e208"
+    },
+    {
+      "path": "deploy/Dockerfile",
+      "bytes": 285,
+      "sha256": "62654e03eb83819f4e564b682d672e64b64c82bd8bc8a7c0d63c05f3b3e2b394"
+    },
+    {
+      "path": "deploy/init-db.sh",
+      "bytes": 294,
+      "sha256": "eb8d0cabbb77a42ac2faf7c40e8420abc9cda202228c8057185c6f78f9a0516d"
+    },
+    {
+      "path": "frontend/index.html",
+      "bytes": 310,
+      "sha256": "86e146f929335db3395090b38236efb6dedf44e761cf9d56c2a703175618df1a"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "bytes": 57735,
+      "sha256": "91875bd5f5ea90fd3dd29cf1452daf13a189e7c8ec55ef762a779b411fc82306"
+    },
+    {
+      "path": "frontend/package.json",
+      "bytes": 320,
+      "sha256": "a9c3247765caee0b6e5c4ef467bf42b9001cddd7956fc48c436bcec465eef558"
+    },
+    {
+      "path": "frontend/src/api.ts",
+      "bytes": 13312,
+      "sha256": "6cba9e4d40a14cd3f0f0508eea8db09d6b4ca94e156e58c40e8e98469bd6ef5d"
+    },
+    {
+      "path": "frontend/src/App.tsx",
+      "bytes": 49143,
+      "sha256": "ea23285b957f9ddbeeb790ac044f5f6cb9663361bd6fa6e93cedc25e9d6a45ed"
+    },
+    {
+      "path": "frontend/src/BatchExperiment.tsx",
+      "bytes": 7640,
+      "sha256": "01c6a156db6c75778095a37091f21075a48b199fe0e896419fc54a2be4aff81b"
+    },
+    {
+      "path": "frontend/src/i18n.ts",
+      "bytes": 14614,
+      "sha256": "e4018e0c6cef19fccc123a92fd5ecd2c66e9161198bf76ca110b33d77dbcc9be"
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "bytes": 238,
+      "sha256": "55a86d4096aec4cd396d595e4e5ef4ea6357080fb7df59295aa82984d0f6ef8c"
+    },
+    {
+      "path": "frontend/src/mockData.ts",
+      "bytes": 5575,
+      "sha256": "f42c4595d32e90cea8779a65fb88f76813d4b2aae15cf0bedb683137bf43f610"
+    },
+    {
+      "path": "frontend/src/ModelSettingsFields.tsx",
+      "bytes": 5444,
+      "sha256": "68cda713469f6f936d7fad271f61430c40027b644901e352e1f83cb7b37a195c"
+    },
+    {
+      "path": "frontend/src/styles.css",
+      "bytes": 10217,
+      "sha256": "1ba298a9f373bf819fb2bd7194052b81fa4cc6a654d4c60d352ad4c1d324b975"
+    },
+    {
+      "path": "frontend/src/types.ts",
+      "bytes": 6905,
+      "sha256": "72f3e189f060cfa38ad381689dacb983f869f51f36f18b0881cde5603bcd5c27"
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "bytes": 504,
+      "sha256": "88fab4b72eede5dd40945bc9de818f0bf76f693c741118ccc6f02e43ef91a926"
+    },
+    {
+      "path": "frontend/vite.config.ts",
+      "bytes": 190,
+      "sha256": "c4adcff6b9bc7a6f54556b2e17bbe2f8d3d4cb4899c6888debae3e1876bc122c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 29151,
+      "sha256": "baa445dcaa895cc590f4b1a5fc98dbc7a62cb20afe29d6c3e89af72fbacfa4f5"
+    },
+    {
+      "path": "scripts/freeze_p0_baseline.py",
+      "bytes": 5153,
+      "sha256": "e8cbddcf50deedca9cb40350a9066bbaceb1912aa619e87007534bf3efb2a077"
+    },
+    {
+      "path": "scripts/run-phase2.ps1",
+      "bytes": 1656,
+      "sha256": "86f45e086d5adf75fc1cbdbcf74dd9920dc6baeda90cc055186dd0fa501f6a66"
+    }
+  ]
+}

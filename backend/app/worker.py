@@ -9,6 +9,9 @@ from app.config import settings
 from app.job_execution import JobAborted, JobExecution, config_version, current_execution
 from app.models import ResearchRequest
 from app.pipeline import run_research_pipeline
+from app.query_translation import QueryTranslationError
+from app.model_options import connection_for, resolve_options
+from app.llm_client import ModelResponseFormatError
 
 logger = logging.getLogger(__name__)
 
@@ -25,17 +28,24 @@ async def execute_job(job: dict) -> None:
     if job["config_version"] != config_version():
         await job_store.finish(job_id, lease, error="configuration_changed")
         return
-    if not settings.llm_api_key:
+    try:
+        request = resolve_options(ResearchRequest.model_validate(job["request"]))
+        connection = connection_for(request.generation_model, "chat")
+    except ValueError:
+        await job_store.finish(job_id, lease, error="model_unavailable")
+        return
+    if not connection["api_key"] or not connection["base_url"]:
         await job_store.finish(job_id, lease, error="model_unavailable")
         return
 
     async def save(progress: list[dict]) -> None:
         await job_store.checkpoint(job_id, lease, progress)
 
-    execution = JobExecution(job_id, job["progress"], save)
+    execution = JobExecution(job_id, job["progress"], save, compact_outputs=not request.experiment_id)
+    execution.rag_owner = job.get("owner", "local")
     token = current_execution.set(execution)
     try:
-        research = asyncio.create_task(run_research_pipeline(ResearchRequest.model_validate(job["request"])))
+        research = asyncio.create_task(run_research_pipeline(request))
         heartbeat = asyncio.create_task(keep_lease(job_id, lease))
     finally:
         current_execution.reset(token)
@@ -49,6 +59,12 @@ async def execute_job(job: dict) -> None:
                 return
             try:
                 output = research.result()
+            except QueryTranslationError:
+                await job_store.finish(job_id, lease, error="query_translation_failed")
+                return
+            except ModelResponseFormatError as exc:
+                await job_store.finish(job_id, lease, error=str(exc))
+                return
             except Exception:
                 logger.exception("Research workflow failed for job %s", job_id)
                 await job_store.finish(job_id, lease, error="workflow_failed")

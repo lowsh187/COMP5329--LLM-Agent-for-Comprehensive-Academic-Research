@@ -19,7 +19,28 @@ IndependentExperimentCondition = Literal[
 ]
 
 
-class ResearchRequest(BaseModel):
+class ModelOptions(BaseModel):
+    fulltext_mode: Literal["abstract", "auto"] = "auto"
+    retrieval_mode: Literal["reuse", "refresh", "frozen"] = "reuse"
+    retrieval_snapshot_id: str | None = Field(default=None, min_length=1, max_length=200)
+    generation_model: str | None = Field(default=None, min_length=1, max_length=200)
+    embedding_model: str | None = Field(default=None, min_length=1, max_length=200)
+    reviewer_model: str | None = Field(default=None, min_length=1, max_length=200)
+    temperature: float | None = Field(default=None, ge=0, le=2, allow_inf_nan=False)
+    output_language: Literal["auto", "zh", "en"] = "auto"
+
+    @model_validator(mode="after")
+    def frozen_retrieval_requires_snapshot(self):
+        if self.retrieval_mode == "frozen" and not self.retrieval_snapshot_id:
+            raise ValueError("Frozen retrieval requires a snapshot ID")
+        return self
+
+
+class ResearchRequest(ModelOptions):
+    allow_external_expansion: bool = True
+    tool_protocol: Literal["auto", "native", "json"] = "auto"
+    execution_mode: Literal["workflow", "autonomous"] = "workflow"
+    retrieval_pool_group: str | None = Field(default=None, max_length=128)
     topic: str = Field(..., min_length=3, max_length=500)
     max_papers: int = Field(default=5, ge=1, le=10)
     condition: ExperimentCondition = "multi_stage_with_retrieval"
@@ -29,6 +50,34 @@ class ResearchRequest(BaseModel):
     target_revision: bool = False
     experiment_id: str | None = Field(default=None, max_length=128)
     run_index: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def validate_autonomous_mode(self):
+        if self.execution_mode == "autonomous" and (
+            self.condition != "multi_stage_with_retrieval" or self.experiment_id or self.target_revision
+        ):
+            raise ValueError("Autonomous mode requires a standalone literature-enhanced task without target-score revision")
+        return self
+
+
+class BatchExperimentRequest(ModelOptions):
+    topics: list[str] = Field(min_length=1, max_length=20)
+    conditions: list[IndependentExperimentCondition] = Field(
+        default_factory=lambda: ["multi_stage_with_retrieval"], min_length=1, max_length=4,
+    )
+    repeats: int = Field(default=1, ge=1, le=5)
+    max_papers: int = Field(default=5, ge=1, le=10)
+
+    @model_validator(mode="after")
+    def validate_batch(self) -> "BatchExperimentRequest":
+        self.topics = [topic.strip() for topic in self.topics]
+        if any(not 3 <= len(topic) <= 500 for topic in self.topics):
+            raise ValueError("Each topic must contain 3 to 500 characters")
+        if len(set(self.topics)) != len(self.topics) or len(set(self.conditions)) != len(self.conditions):
+            raise ValueError("Topics and conditions must be distinct")
+        if len(self.topics) * len(self.conditions) * self.repeats > 100:
+            raise ValueError("A batch supports at most 100 tasks")
+        return self
 
 
 class Paper(BaseModel):
@@ -40,6 +89,9 @@ class Paper(BaseModel):
     source: str = "Unknown"
     doi: str | None = None
     arxiv_id: str | None = None
+    full_text_url: str | None = None
+    full_text_license: str | None = None
+    is_open_access: bool | None = None
 
     @model_validator(mode="after")
     def normalize_identifiers(self) -> "Paper":
@@ -115,9 +167,23 @@ class ClaimEvidence(BaseModel):
     excerpt: str | None = None
     abstract_start: int | None = None
     abstract_end: int | None = None
+    evidence_scope: Literal["abstract", "fulltext"] = "abstract"
+    fulltext_chunk_id: str | None = None
+    page: int | None = None
+    source_start: int | None = None
+    source_end: int | None = None
+    page_end: int | None = None
+    source_spans: list[dict[str, Any]] = Field(default_factory=list)
+    source_located: bool = False
+    quote_matched: bool = False
+    semantic_reviewed: bool = False
+    semantic_support: bool | None = None
+    human_verified: bool = False
 
 
 class LLMCallMetrics(BaseModel):
+    provider: str | None = None
+    requested_model: str | None = None
     stage: str
     operation: Literal["completion", "embedding"]
     model: str
@@ -128,6 +194,11 @@ class LLMCallMetrics(BaseModel):
     retry_count: int | None = None
     finish_reason: str | None = None
     error_type: str | None = None
+    response_error: str | None = None
+    response_json_type: str | None = None
+    response_normalization: str | None = None
+    response_schema: bool = False
+    http_status: int | None = None
 
 
 class RunMetrics(BaseModel):
@@ -149,6 +220,8 @@ class RunMetrics(BaseModel):
 
 
 class ResearchResult(BaseModel):
+    agent_execution: dict[str, Any] | None = None
+    execution_config: dict[str, Any] | None = None
     run_id: str | None = None
     experiment_id: str | None = None
     run_index: int | None = None

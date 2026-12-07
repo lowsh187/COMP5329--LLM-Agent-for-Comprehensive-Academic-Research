@@ -1,0 +1,2 @@
+# Optional CPU pairwise reranker; not installed in the default image.
+sentence-transformers==6.3.0

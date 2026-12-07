@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import os
 from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 from functools import lru_cache
@@ -10,6 +11,7 @@ from uuid import UUID
 from app.config import settings
 from app.models import LLMCallMetrics
 from app.research_store import content_hash
+from app.model_options import catalog_fingerprint
 
 
 class JobAborted(asyncio.CancelledError):
@@ -23,14 +25,20 @@ current_execution: ContextVar["JobExecution | None"] = ContextVar("current_execu
 def config_version() -> str:
     digest = hashlib.sha256()
     root = Path(__file__).resolve().parent.parent
-    for pattern in ("app/*.py", "prompts/*.txt", "rubrics/*.csv", "requirements.txt"):
+    for pattern in ("app/*.py", "prompts/*.txt", "skills/*/SKILL.md", "rubrics/*.csv", "requirements.txt"):
         for path in sorted(root.glob(pattern)):
             digest.update(path.relative_to(root).as_posix().encode())
             digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
     digest.update(content_hash([
         settings.llm_base_url, settings.llm_model, settings.llm_temperature, settings.embedding_model,
-        settings.job_token_budget, settings.job_call_budget, settings.job_output_tokens,
+        settings.job_token_budget, settings.job_call_budget, settings.job_output_tokens, settings.token_limits_enabled,
         settings.job_timeout_seconds, settings.llm_timeout_seconds,
+        settings.rag_enabled, settings.rag_candidates, settings.rag_per_source, settings.rag_revision,
+        settings.fulltext_enabled,
+        settings.fulltext_ocr,settings.fulltext_context_chars,settings.fulltext_reranker_path,
+        settings.fulltext_reranker_revision,
+        os.getenv("RESEARCH_CHAT_MODELS"), os.getenv("RESEARCH_EMBEDDING_MODELS"),
+        catalog_fingerprint(),
     ]).encode())
     return digest.hexdigest()
 
@@ -38,6 +46,10 @@ def config_version() -> str:
 class JobExecution:
     def __init__(
         self, job_id: UUID, progress: list[dict], save: Callable[[list[dict]], Awaitable[None]],
+        *, token_budget: int | None = None, call_budget: int | None = None,
+        strict_model_responses: bool = False,
+        compact_outputs: bool = False,
+        enforce_token_limits: bool | None = None,
     ) -> None:
         self.job_id = job_id
         self.progress = progress
@@ -45,6 +57,14 @@ class JobExecution:
         self.position = 0
         self.used_tokens = 0
         self.calls = 0
+        self.strict_model_responses = strict_model_responses
+        self.compact_outputs = compact_outputs
+        self.agent_budget = False
+        self.budget_root = self
+        # Explicit experiment/probe budgets remain authoritative; queued research follows the runtime switch.
+        self.enforce_token_limits = (settings.token_limits_enabled if token_budget is None else True) if enforce_token_limits is None else enforce_token_limits
+        self.token_budget = settings.job_token_budget if token_budget is None else token_budget
+        self.call_budget = settings.job_call_budget if call_budget is None else call_budget
 
     async def _save(self) -> None:
         try:
@@ -54,6 +74,7 @@ class JobExecution:
 
     async def step(
         self, name: str, inputs: Any, operation: Callable[[], Awaitable[Any]], *, paid: bool = False,
+        reservation: dict | None = None,
     ) -> Any:
         signature = content_hash([name, inputs])
         position = self.position
@@ -67,10 +88,12 @@ class JobExecution:
             return record["output"]
 
         if paid:
-            self.progress.append({"name": name, "signature": signature})
+            self.progress.append({"name": name, "signature": signature, "reservation": reservation})
             await self._save()
         output = await operation()
         record = {"name": name, "signature": signature, "output": output}
+        if reservation:
+            record["reservation"] = reservation
         if paid:
             self.progress[position] = record
         else:
@@ -78,15 +101,59 @@ class JobExecution:
         await self._save()
         return output
 
+    def provider_usage(self) -> dict:
+        from app.partial_results import checkpoint_records
+
+        usage = {"text_tokens": 0, "embedding_tokens": 0, "text_calls": 0, "embedding_calls": 0}
+        for record in checkpoint_records(self.budget_root.progress):
+            trace = record.get("output", {}).get("trace", {}) if isinstance(record.get("output"), dict) else {}
+            if not trace:
+                continue
+            kind = "text" if trace["operation"] == "completion" else "embedding"
+            reserved = record.get("reservation") or {}
+            tokens = trace.get("total_tokens")
+            usage[f"{kind}_tokens"] += tokens if tokens is not None else reserved.get("input", 170000) + (reserved.get("output") or 0)
+            usage[f"{kind}_calls"] += 1
+        return usage
+
     async def model_call(
         self, stage: str, model: str, inputs: list[str],
-        operation: Callable[[int], Awaitable[Any]], trace: list[LLMCallMetrics], *, completion: bool,
+        operation: Callable[[int | None], Awaitable[Any]], trace: list[LLMCallMetrics], *, completion: bool,
     ) -> Any:
         estimated_input = 128 + sum(len(value.encode("utf-8")) for value in inputs)
-        remaining = settings.job_token_budget - self.used_tokens - estimated_input
-        if self.calls >= settings.job_call_budget or remaining <= 0:
+        token_limits = self.enforce_token_limits and self.budget_root.enforce_token_limits
+        remaining = self.token_budget - self.used_tokens - estimated_input if token_limits else None
+        if self.calls >= self.call_budget or (token_limits and remaining <= 0):
             raise JobAborted("model_budget_exhausted")
-        output_limit = min(remaining, settings.job_output_tokens) if completion else 0
+        output_limit = (min(remaining, settings.job_output_tokens) if token_limits else None) if completion else 0
+        stage_limits = {
+            "evaluation": 2048, "target_revision_diagnosis": 2048,
+            "proposal_critique": 3072, "proposal_logic_graph": 2048,
+            "query_translation": 512, "targeted_retrieval_query": 512,
+            "agent_specification": 3072, "agent_review": 2048,
+            "agent_revision_check": 1024,
+            "agent_proposal": 6144, "agent_revision": 6144,
+        }
+        if token_limits and self.compact_outputs:
+            output_limit = min(output_limit, stage_limits.get(stage, output_limit))
+            if stage.startswith("agent_plan_"):
+                output_limit = min(output_limit, 1024)
+        root = self.budget_root
+        replay = self.position < len(self.progress)
+        if root.agent_budget and not replay:
+            usage = self.provider_usage()
+            kind = "text" if completion else "embedding"
+            token_cap, call_cap = (150000, 10) if completion else (20000, 4)
+            if usage[f"{kind}_calls"] >= call_cap:
+                raise JobAborted("model_budget_exhausted")
+            if token_limits:
+                available = min(token_cap - usage[f"{kind}_tokens"],
+                                170000 - usage["text_tokens"] - usage["embedding_tokens"]) - estimated_input
+                if stage.startswith("agent_plan_"):
+                    available -= 50000
+                if available <= 0:
+                    raise JobAborted("model_budget_exhausted")
+                output_limit = min(output_limit, available) if completion else 0
         trace_length = len(trace)
 
         async def execute() -> dict:
@@ -98,19 +165,31 @@ class JobExecution:
                 call = trace[-1]
                 if call.error_type in {"APITimeoutError", "APIConnectionError", "InternalServerError"}:
                     raise JobAborted("provider_outcome_unknown") from exc
-                return {"error": call.error_type, "trace": call.model_dump(mode="json")}
+                record = {"error": call.error_type, "trace": call.model_dump(mode="json")}
+                if getattr(exc, "raw_response", None):
+                    # Retain for owner-scoped diagnosis, separate from public metrics and logs.
+                    record["raw_response"] = exc.raw_response
+                return record
             return {"output": output, "trace": trace[-1].model_dump(mode="json")}
 
-        record = await self.step(stage, [model, inputs, completion], execute, paid=True)
+        record = await self.step(stage, [model, inputs, completion], execute, paid=True,
+                                 reservation={"input": estimated_input, "output": output_limit})
         if len(trace) == trace_length:
             trace.append(LLMCallMetrics.model_validate(record["trace"]))
         usage = record["trace"]["total_tokens"]
-        self.used_tokens += usage if usage is not None else estimated_input + output_limit
+        self.used_tokens += usage if usage is not None else estimated_input + (output_limit or 0)
         self.calls += 1
-        if self.used_tokens > settings.job_token_budget:
+        if token_limits and self.used_tokens > self.token_budget:
             raise JobAborted("model_budget_exhausted")
+        if token_limits and root.agent_budget:
+            usage = self.provider_usage()
+            if (usage["text_tokens"] > 150000 or usage["embedding_tokens"] > 20000
+                    or usage["text_tokens"] + usage["embedding_tokens"] > 170000):
+                raise JobAborted("model_budget_exhausted")
         if record.get("error") == "RateLimitError":
             raise JobAborted("provider_rate_limited")
+        if self.strict_model_responses and record.get("error") == "ModelResponseFormatError":
+            raise JobAborted("model_response_format_invalid")
         if record.get("error"):
             raise RuntimeError(f"Provider call failed: {record['error']}")
         return record["output"]

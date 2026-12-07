@@ -13,7 +13,11 @@ import {
   Sparkles
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { JobRequestError, cancelResearchJob, readResearchJob, readResearchResult, runExperiment, runResearch, submitResearchJob } from "./api";
+import { JobRequestError, cancelResearchJob, readResearchArtifacts, readResearchJob, readResearchResult, runExperiment, runResearch, submitResearchJob } from "./api";
+import { BatchExperiment } from "./BatchExperiment";
+import { ModelSettingsFields } from "./ModelSettingsFields";
+import { t, useLanguage, setLanguage } from "./i18n";
+import type { ModelSettings, PartialResearchResult } from "./types";
 import type {
   Evaluation,
   ExperimentCondition,
@@ -38,62 +42,97 @@ const independentConditions: IndependentExperimentCondition[] = [
   "multi_stage_group_selection"
 ];
 
-type Page = "single" | "experiment";
-
 export function App() {
-  const [page, setPage] = useState<Page>("single");
+  const language = useLanguage();
+  useEffect(() => { document.documentElement.lang = language === "zh" ? "zh-CN" : "en"; }, [language]);
+  const [route, setRoute] = useState(() => window.location.hash.slice(1));
   const [demoMode, setDemoMode] = useState(import.meta.env.VITE_RESEARCH_DEPLOYED !== "true");
+  const page = route.startsWith("experiment") ? "experiment" : "single";
+  const resultId = route.startsWith("result=") ? route.slice(7) : null;
+  const batchId = route.startsWith("experiment=") ? route.slice(11) : null;
+  useEffect(() => {
+    const update = () => setRoute(window.location.hash.slice(1));
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
 
   return (
     <main className="app">
       <section className="layout">
         <aside className="sidebar">
+          <label>{t("Language / 语言")}<select value={language} onChange={(event) => setLanguage(event.target.value as "zh" | "en")}>
+              <option value="en">{t("English")}</option><option value="zh">{t("中文")}</option>
+            </select>
+          </label>
           <div className="product-title">
             <Sparkles aria-hidden="true" />
             <div>
-              <h1>Academic Research Agent</h1>
-              <p>Experiment workspace</p>
+              <h1>{t("Academic Research Agent")}</h1>
+              <p>{t("Experiment workspace")}</p>
             </div>
           </div>
 
           <div className="nav-switch">
-            <button className={page === "single" ? "active" : ""} type="button" onClick={() => setPage("single")}>
-              Single Run
-            </button>
-            {import.meta.env.VITE_RESEARCH_DEPLOYED !== "true" ? <button
+            <button className={page === "single" ? "active" : ""} type="button" onClick={() => { window.location.hash = ""; }}>
+              {t("Single Run")}</button>
+            <button
               className={page === "experiment" ? "active" : ""}
               type="button"
-              onClick={() => setPage("experiment")}
+              onClick={() => { window.location.hash = "experiment"; }}
             >
-              Experiment
-            </button> : null}
+              {t("Batch Experiments")}</button>
           </div>
 
-          <label className="check-row">
+          {page === "single" && !resultId ? <label className="check-row">
             <input type="checkbox" checked={demoMode} onChange={(event) => setDemoMode(event.target.checked)} />
-            Use demo data while backend is unavailable
-          </label>
+            {t("Use demo data while backend is unavailable")}</label> : null}
         </aside>
 
         <section className="content">
-          {page === "single" ? <SingleRunPage demoMode={demoMode} /> : <ExperimentPage demoMode={demoMode} />}
+          {page === "experiment" ? <BatchExperiment batchId={batchId} /> : resultId ? (
+            <SavedResearchResult key={resultId} jobId={resultId} />
+          ) : <SingleRunPage demoMode={demoMode} />}
         </section>
       </section>
     </main>
   );
 }
 
+function SavedResearchResult({ jobId }: { jobId: string }) {
+  const [result, setResult] = useState<ResearchResult | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setError("");
+    setResult(null);
+    readResearchResult(jobId, controller.signal)
+      .then((value) => { if (!controller.signal.aborted) setResult(value); })
+      .catch((err) => { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Unable to load result"); });
+    return () => controller.abort();
+  }, [jobId, retry]);
+  if (error) return <div role="alert"><p>{t(error)}</p><button onClick={() => setRetry((value) => value + 1)}>{t("Try again")}</button></div>;
+  return result ? <ResearchResultView result={result} demoMode={false} /> : <LoadingState label="Loading saved result" />;
+}
+
 function SingleRunPage({ demoMode }: { demoMode: boolean }) {
+  const [modelSettings, setModelSettings] = useState<ModelSettings>({});
+  const [settingsReady, setSettingsReady] = useState(false);
   const [topic, setTopic] = useState(sampleTopics[0]);
   const [maxPapers, setMaxPapers] = useState(5);
+  const [autonomous, setAutonomous] = useState(false);
+  const [allowExpansion, setAllowExpansion] = useState(true);
+  const [toolProtocol,setToolProtocol] = useState<"auto" | "native" | "json">("auto");
   const [condition, setCondition] = useState<ExperimentCondition>("multi_stage_with_retrieval");
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [job, setJob] = useState<ResearchJob | null>(null);
+  const [partial, setPartial] = useState<PartialResearchResult | null>(null);
   const [jobId, setJobId] = useState(() => sessionStorage.getItem("research-job"));
   const [monitorVersion, setMonitorVersion] = useState(0);
   const submission = useRef<{ payload: string; key: string } | null>(null);
+  const frozenEvidence = modelSettings.retrieval_mode === "frozen" || Boolean(modelSettings.retrieval_snapshot_id);
   const pending = !demoMode && Boolean(jobId) && (!job || job.status === "queued" || job.status === "running");
 
   useEffect(() => {
@@ -110,6 +149,13 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
           setResult(output);
         } else if (next.status === "failed") {
           setError(jobError(next.error));
+          const saved = await readResearchArtifacts(id, controller.signal);
+          if (controller.signal.aborted) return;
+          setPartial(saved);
+        } else if (next.status === "cancelled") {
+          const saved = await readResearchArtifacts(id, controller.signal);
+          if (controller.signal.aborted) return;
+          setPartial(saved);
         } else if (next.status === "queued" || next.status === "running") {
           timer = setTimeout(() => void poll(id), 2000);
         }
@@ -134,11 +180,15 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setPartial(null);
     setError("");
     setLoading(true);
 
     try {
-      const request = { topic: topic.trim(), max_papers: maxPapers, condition };
+      const request = { topic: topic.trim(), max_papers: maxPapers, condition, ...modelSettings,tool_protocol:toolProtocol,
+        allow_external_expansion: allowExpansion && !frozenEvidence,
+        execution_mode: autonomous && !demoMode && condition === "multi_stage_with_retrieval"
+          ? "autonomous" as const : "workflow" as const };
       if (!demoMode) {
         const payload = JSON.stringify(request);
         if (!submission.current || submission.current.payload !== payload) {
@@ -149,6 +199,7 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
         if (next) {
           sessionStorage.setItem("research-job", next.id);
           setResult(null);
+          setPartial(null);
           setJob(next);
           setJobId(next.id);
           return;
@@ -170,6 +221,7 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
       const next = await cancelResearchJob(jobId);
       setJob(next);
       if (next.status === "cancelled") {
+        setPartial(await readResearchArtifacts(jobId));
         sessionStorage.removeItem("research-job");
         setJobId(null);
         setError("");
@@ -182,18 +234,18 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
   return (
     <div className="page-stack">
       <form className="input-panel run-form" onSubmit={handleSubmit}>
-        <label htmlFor="topic">Research topic</label>
+        <label htmlFor="topic">{t("Research topic")}</label>
         <textarea
           id="topic"
           rows={4}
           value={topic}
           onChange={(event) => setTopic(event.target.value)}
-          placeholder="Enter a research topic"
+          placeholder={t("Enter a research topic")}
         />
 
         <div className="form-grid">
           <div className="select-row">
-            <label htmlFor="max-papers">Papers</label>
+            <label htmlFor="max-papers">{t("Papers")}</label>
             <input
               id="max-papers"
               type="number"
@@ -205,7 +257,7 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
           </div>
 
           <div className="select-row">
-            <label htmlFor="condition">Condition</label>
+            <label htmlFor="condition">{t("Condition")}</label>
             <select
               id="condition"
               value={condition}
@@ -213,17 +265,39 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
             >
               {independentConditions.map((item) => (
                 <option key={item} value={item}>
-                  {conditionLabel(item)}
+                  {t(conditionLabel(item))}
                 </option>
               ))}
             </select>
           </div>
         </div>
 
-        <button type="submit" disabled={loading || pending || topic.trim().length < 3}>
+        {!demoMode ? <label>
+          <input type="checkbox" checked={autonomous && condition === "multi_stage_with_retrieval"}
+            disabled={loading || pending || condition !== "multi_stage_with_retrieval"}
+            onChange={(event) => setAutonomous(event.target.checked)} />
+          {t("Autonomous research")}
+        </label> : null}
+        {autonomous && condition === "multi_stage_with_retrieval" && !demoMode ? <p>
+          {t("Choose evidence, fill specific literature gaps when allowed, review the proposal, and revise once when needed.")}
+        </p> : null}
+        {autonomous && !demoMode ? <label>
+          <input type="checkbox" checked={allowExpansion && !frozenEvidence} disabled={loading || pending || frozenEvidence}
+            onChange={e => setAllowExpansion(e.target.checked)} />
+          {t("Allow one literature expansion (local database first)")}
+          {frozenEvidence ? <small>{t("Frozen evidence disables literature expansion.")}</small> : null}
+        </label> : null}
+        {autonomous && !demoMode ? <label>{t("Tool protocol")}
+          <select value={toolProtocol} disabled={loading || pending} onChange={e=>setToolProtocol(e.target.value as typeof toolProtocol)}>
+            <option value="auto">{t("Auto: verified native or JSON")}</option>
+            <option value="native">{t("Native function calling")}</option>
+            <option value="json">{t("Structured JSON actions")}</option>
+          </select>
+        </label> : null}
+        {!demoMode ? <ModelSettingsFields value={modelSettings} onChange={setModelSettings} onReady={setSettingsReady} disabled={loading || pending} /> : null}
+        <button type="submit" disabled={loading || pending || (!demoMode && !settingsReady) || topic.trim().length < 3}>
           {loading || pending ? <Loader2 className="spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
-          Generate
-        </button>
+          {t("Generate")}</button>
       </form>
 
       <div className="samples">
@@ -237,23 +311,52 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
       {error ? <ErrorMessage message={error} /> : null}
       {pending ? (
         <div className="samples">
-          <span role="status">{job?.status === "queued" ? "Queued" : "Research task in progress"}</span>
-          <button type="button" onClick={() => void handleCancel()}>Cancel task</button>
+          <span role="status">{t(job?.status === "queued" ? "Queued" : "Research task in progress")}</span>
+          <button type="button" onClick={() => void handleCancel()}>{t("Cancel task")}</button>
           {error ? <button type="button" onClick={() => {
             setError("");
             setMonitorVersion((value) => value + 1);
-          }}>Check again</button> : null}
+          }}>{t("Check again")}</button> : null}
         </div>
       ) : null}
-      {!result && !loading && !pending ? <EmptyState /> : null}
+      {partial && !pending && !demoMode ? <PartialResultView result={partial} /> : null}
+      {!result && !partial && !loading && !pending ? <EmptyState /> : null}
       {loading ? <LoadingState label="Generating results" /> : null}
       {result ? <ResearchResultView result={result} demoMode={demoMode} /> : null}
     </div>
   );
 }
 
+function PartialResultView({ result }: { result: PartialResearchResult }) {
+  return (
+    <section className="input-panel">
+      <h2>{t("Saved research artifacts")}</h2>
+      <p>{result.topic}</p>
+      <p>{t(result.evaluation_status === "completed" ? "Evaluation completed" : "Evaluation unavailable")}</p>
+      <p>{t("Recorded model calls")} {result.llm_calls.length} · {t("Recorded tokens")} {result.total_tokens}
+        {result.usage_incomplete ? ` · ${t("Usage incomplete")}` : ""}</p>
+      {result.llm_calls.filter((call) => call.error_type).map((call, index) => (
+        <p key={index}>{call.stage} · {call.response_error || call.error_type}</p>
+      ))}
+      {result.evaluation ? <EvaluationPanel evaluation={result.evaluation} /> : null}
+      {result.artifacts.length === 0 ? <p>{t("No completed writing artifacts")}</p> : null}
+      {result.artifacts.map((artifact) => (
+        <details key={artifact.id} open={"proposal" in artifact.content}>
+          <summary>{t(artifact.stage)}</summary>
+          <pre className="saved-artifact">{JSON.stringify(artifact.content, null, 2)}</pre>
+        </details>
+      ))}
+      {result.evidence ? <details>
+        <summary>{t("Saved evidence")}</summary>
+        <pre className="saved-artifact">{JSON.stringify(result.evidence, null, 2)}</pre>
+      </details> : null}
+    </section>
+  );
+}
+
 function jobError(code: string | null | undefined): string {
   switch (code) {
+    case "query_translation_failed": return "query_translation_failed";
     case "provider_rate_limited": return "The model provider is rate limiting requests. Try again later.";
     case "provider_outcome_unknown": return "The model provider did not confirm the last call. It was not automatically repeated.";
     case "model_budget_exhausted": return "This task reached its model budget.";
@@ -311,18 +414,18 @@ function ExperimentPage({ demoMode }: { demoMode: boolean }) {
   return (
     <div className="page-stack">
       <form className="input-panel run-form" onSubmit={handleSubmit}>
-        <label htmlFor="experiment-topic">Experiment topic</label>
+        <label htmlFor="experiment-topic">{t("Experiment topic")}</label>
         <textarea
           id="experiment-topic"
           rows={4}
           value={topic}
           onChange={(event) => setTopic(event.target.value)}
-          placeholder="Run one topic through selected conditions"
+          placeholder={t("Run one topic through selected conditions")}
         />
 
         <div className="form-grid">
           <div className="select-row">
-            <label htmlFor="experiment-papers">Papers</label>
+            <label htmlFor="experiment-papers">{t("Papers")}</label>
             <input
               id="experiment-papers"
               type="number"
@@ -334,7 +437,7 @@ function ExperimentPage({ demoMode }: { demoMode: boolean }) {
           </div>
 
           <div className="select-row">
-            <label htmlFor="repeats">Repeated runs</label>
+            <label htmlFor="repeats">{t("Repeated runs")}</label>
             <input
               id="repeats"
               type="number"
@@ -350,15 +453,14 @@ function ExperimentPage({ demoMode }: { demoMode: boolean }) {
           {independentConditions.map((item) => (
             <label className="check-row condition-option" key={item}>
               <input type="checkbox" checked={conditions.includes(item)} onChange={() => toggleCondition(item)} />
-              {conditionLabel(item)}
+              {t(conditionLabel(item))}
             </label>
           ))}
         </div>
 
         <button type="submit" disabled={loading || topic.trim().length < 3 || conditions.length === 0}>
           {loading ? <Loader2 className="spin" aria-hidden="true" /> : <Play aria-hidden="true" />}
-          Run Experiment
-        </button>
+          {t("Run Experiment")}</button>
       </form>
 
       {error ? <ErrorMessage message={error} /> : null}
@@ -371,40 +473,29 @@ function ExperimentPage({ demoMode }: { demoMode: boolean }) {
 
 function ResearchResultView({ result, demoMode }: { result: ResearchResult; demoMode: boolean }) {
   const stages = useMemo(() => buildStages(result), [result]);
+  const retrieval = result.embedding_analysis?.retrieval_database as { quality?: string } | undefined;
 
   return (
     <div className="result-stack">
       <header className="result-header">
         <div>
           <p className="overline">
-            {demoMode ? "Demo data" : "Backend integration"} | {conditionLabel(result.condition)}
+            {t(demoMode ? "Demo data" : "Backend integration")} | {t(conditionLabel(result.condition))}
           </p>
           <h2>{result.topic}</h2>
         </div>
       </header>
 
-      {result.metrics ? <MetricsPanel metrics={result.metrics} /> : null}
       <PaperSection papers={result.papers} />
-      {result.literature_themes?.length ? <LiteratureThemesPanel themes={result.literature_themes} /> : null}
-      {result.evidence_notes?.length ? <EvidenceNotesPanel notes={result.evidence_notes} /> : null}
-      {result.claim_audit_status === "unavailable" ? <p>Key claims could not be checked against the retrieved evidence.</p> : null}
-      {result.claim_evidence?.length ? (
-        <section className="panel-section">
-          <h3>Key claims and evidence</h3>
-          {result.claim_evidence.map((item) => (
-            <article className="theme-card" key={item.claim}>
-              <p>{item.claim}</p>
-              <p>{item.status === "supported" ? `${item.paper_id}: ${item.excerpt}` : "Needs verification"}</p>
-            </article>
-          ))}
-        </section>
-      ) : null}
-      {result.embedding_analysis ? <EmbeddingEvidencePanel analysis={result.embedding_analysis} /> : null}
+      {retrieval && result.retrieval_snapshot_id ? <p>
+        {t("Literature version ID")}: <code>{result.retrieval_snapshot_id}</code>
+        {retrieval.quality === "limited" ? ` — ${t("Fewer suitable papers were found. Refresh to search for more.")}` : ""}
+      </p> : null}
 
       {stages.length ? (
         <section className="stage-grid">
           {stages.map((stage) => (
-            <article className="stage-card" key={stage.title}>
+            <article className="stage-card" key={t(stage.title)}>
               <div className="card-title">
                 <stage.icon aria-hidden="true" />
                 <h3>{stage.title}</h3>
@@ -418,26 +509,136 @@ function ResearchResultView({ result, demoMode }: { result: ResearchResult; demo
       <section className="stage-card">
         <div className="card-title">
           <FileText aria-hidden="true" />
-          <h3>{result.draft_proposal ? "Revised Proposal" : "Proposal Draft"}</h3>
+          <h3>{t(result.draft_proposal ? "Revised Proposal" : "Proposal Draft")}</h3>
         </div>
         <p>{result.proposal}</p>
       </section>
 
-      {result.draft_proposal ? (
-        <section className="stage-card">
-          <div className="card-title">
-            <FileText aria-hidden="true" />
-            <h3>Original Draft</h3>
-          </div>
-          <p>{result.draft_proposal}</p>
-        </section>
-      ) : null}
-
-      {result.proposal_critique ? <CritiquePanel critique={result.proposal_critique} /> : null}
-      {result.proposal_logic_graph ? <LogicGraphPanel graph={result.proposal_logic_graph} /> : null}
-      {result.group_selection ? <GroupSelectionPanel selection={result.group_selection} /> : null}
+      {result.agent_execution ? <section className="input-panel" aria-label={t("Evidence and review status")}>
+        <p>{t("Generated research draft; scientific validity has not been independently verified.")}</p>
+        {(result.agent_execution.report_quality as { evidence_status?: string } | undefined)?.evidence_status === "abstract_only"
+          ? <p role="status">{t("Evidence is limited to abstracts; no body passages were read.")}</p> : null}
+        {result.agent_execution.stop_reason !== "evidence_ready"
+          ? <p role="status">{t("Evidence collection stopped within its limits; sufficiency was not confirmed.")}</p> : null}
+        {(result.agent_execution.report_quality as { unresolved_requirements?: string[] } | undefined)?.unresolved_requirements?.length
+          ? <ul>{(result.agent_execution.report_quality as { unresolved_requirements: string[] }).unresolved_requirements.map((item, i) => <li key={i}>{item}</li>)}</ul> : null}
+        <p>{t("Automated model score; it is not independent quality certification.")}</p>
+      </section> : null}
       <EvaluationPanel evaluation={result.evaluation} fallbackReason={result.metrics?.fallback_reason} />
+      {result.agent_execution ? <details className="input-panel">
+        <summary>{t("Agent decisions and evidence")}</summary>
+        {result.agent_execution.completion_status === "partial" ? <p role="status">{t("Evidence or review limitations remain in this draft")}</p> : null}
+        <pre className="saved-artifact">{JSON.stringify(result.agent_execution, null, 2)}</pre>
+      </details> : null}
+      {result.claim_audit_status === "unavailable" ? (
+        <p role="status">{t("Key claims could not be checked against the retrieved evidence.")}</p>
+      ) : result.claim_evidence?.length ? (
+        <p role="status">
+          {t("Key claims and evidence —")}{result.claim_evidence.filter((item) => item.status === "supported").length} {t("supported,")}{" "}{result.claim_evidence.filter((item) => item.status === "needs_verification").length} {t("need verification.")}</p>
+      ) : null}
+      <IntermediateOutputs key={result.run_id || result.metrics?.retrieval_snapshot_id || result.topic} result={result} />
     </div>
+  );
+}
+
+function IntermediateOutputs({ result }: { result: ResearchResult }) {
+  const fulltext = (result.embedding_analysis?.retrieval_database as { fulltext?: {
+    documents?: { paper_id: string; status: string; partial?: boolean; indexed_chunks?: number; total_chunks?: number;
+      visuals?: { status: string }[]; warnings?: string[] }[];
+    selected_chunks?: { id: string; paper_id: string; page: number; page_end?: number; text: string; url: string;
+      section_path?: string[]; kind?: string; selection_score?: number; novelty?: number; relevance?: number; best_stage?: string }[];
+    selection?: { method?: string; reranker_status?: string; context_characters?: number; context_budget?: number };
+  }} | undefined)?.fulltext;
+  const hasLiterature = Boolean(
+    result.literature_themes?.length || result.evidence_notes?.length ||
+    Object.keys(result.embedding_analysis || {}).length || result.claim_evidence?.length
+  );
+  const hasProcess = Boolean(
+    result.draft_proposal || result.proposal_critique || result.proposal_logic_graph || result.group_selection
+  );
+  if (!hasLiterature && !hasProcess && !result.metrics && !result.execution_config) return null;
+
+  return (
+    <details className="intermediate-outputs">
+      <summary>{t("Intermediate Outputs")}</summary>
+      <div className="intermediate-content">
+        {hasLiterature ? (
+          <details className="intermediate-category">
+            <summary>{t("Literature Analysis")}</summary>
+            <div className="intermediate-content">
+              {result.literature_themes?.length ? <LiteratureThemesPanel themes={result.literature_themes} /> : null}
+              {result.evidence_notes?.length ? <EvidenceNotesPanel notes={result.evidence_notes} /> : null}
+              {fulltext?.documents?.length ? <section className="panel-section">
+                <h3>{t("PDF evidence")}</h3>
+                <p>{t("Full-text retrieval may use abstracts when a PDF is unavailable.")}</p>
+                {fulltext.selection ? <p>{t("Evidence selection")}: {fulltext.selection.method} · {fulltext.selection.context_characters}/{fulltext.selection.context_budget}</p> : null}
+                {fulltext.selection?.reranker_status ? <p>{t(fulltext.selection.reranker_status)}</p> : null}
+                {fulltext.documents.map((document) => <p key={document.paper_id}>
+                  {document.paper_id}: {t(document.status)}{document.partial ? ` · ${t("Partial extraction")}` : ""}
+                  {document.indexed_chunks !== undefined ? ` · ${document.indexed_chunks}/${document.total_chunks} ${t("Indexed passages")}` : ""}
+                  {document.visuals?.length ? ` · OCR ${document.visuals.filter(v => v.status === "ocr_transcribed").length}/${document.visuals.length}` : ""}
+                </p>)}
+                {fulltext.selected_chunks?.map((chunk) => <article className="theme-card" key={chunk.id}>
+                  <a href={`${chunk.url}#page=${chunk.page}`} target="_blank" rel="noreferrer">{chunk.paper_id} · {t("PDF page")} {chunk.page}{chunk.page_end && chunk.page_end !== chunk.page ? `–${chunk.page_end}` : ""}</a>
+                  <p>{chunk.section_path?.join(" › ")} · {t(chunk.kind || "text")} · {t(chunk.best_stage || "topic")}</p>
+                  {typeof chunk.selection_score === "number" ? <small>
+                    {t("Relevance")}: {chunk.relevance?.toFixed(3)} · {t("Evidence novelty proxy")}: {chunk.novelty?.toFixed(3)} · {t("Selection score")}: {chunk.selection_score.toFixed(3)}
+                  </small> : null}
+                  {chunk.kind === "figure_ocr" ? <p>{t("OCR transcription only; diagram relations and chart values are unverified.")}</p> : null}
+                  <p>{chunk.text}</p><small>{chunk.id}</small>
+                </article>)}
+              </section> : null}
+              {Object.keys(result.embedding_analysis || {}).length > 0 && result.embedding_analysis ? (
+                <EmbeddingEvidencePanel analysis={result.embedding_analysis} />
+              ) : null}
+              {result.claim_evidence?.length ? (
+                <section className="panel-section">
+                  <h3>{t("Key claims and evidence")}</h3>
+                  {result.claim_evidence.map((item, index) => (
+                    <article className="theme-card" key={index}>
+                      <p>{item.claim}</p>
+                      <p>{item.status === "supported" ? `${item.paper_id}: ${item.excerpt}` : t("Needs verification")}</p>
+                      {item.semantic_reviewed !== undefined ? <p>
+                        {t(item.quote_matched ? "Quote matched" : "Quote unverified")} · {t(item.semantic_reviewed ? "Semantically reviewed" : "Semantic review pending")} · {t(item.human_verified ? "Human verified" : "Human verification pending")}
+                      </p> : null}
+                      {item.evidence_scope === "fulltext" ? <p>{t("PDF page")}: {item.page}{item.page_end && item.page_end !== item.page ? `–${item.page_end}` : ""} · {item.fulltext_chunk_id}</p> : null}
+                    </article>
+                  ))}
+                </section>
+              ) : null}
+            </div>
+          </details>
+        ) : null}
+        {hasProcess ? (
+          <details className="intermediate-category">
+            <summary>{t("Generation & Revision")}</summary>
+            <div className="intermediate-content">
+              {result.draft_proposal ? (
+                <section className="stage-card">
+                  <h3>{t("Original Draft")}</h3>
+                  <p>{result.draft_proposal}</p>
+                </section>
+              ) : null}
+              {result.proposal_critique ? <CritiquePanel critique={result.proposal_critique} /> : null}
+              {result.proposal_logic_graph ? <LogicGraphPanel graph={result.proposal_logic_graph} /> : null}
+              {result.group_selection ? <GroupSelectionPanel selection={result.group_selection} /> : null}
+            </div>
+          </details>
+        ) : null}
+        {result.metrics || result.execution_config ? (
+          <details className="intermediate-category">
+            <summary>{t("Run Record")}</summary>
+            <div className="intermediate-content">
+              {result.metrics ? <MetricsPanel metrics={result.metrics} /> : null}
+              {result.execution_config ? <section><h3>{t("Execution configuration")}</h3>
+                <div className="metrics-grid">{Object.entries(result.execution_config).map(([key, value]) => (
+                  <CritiqueItem key={key} label={key} value={value} />
+                ))}</div></section> : null}
+            </div>
+          </details>
+        ) : null}
+      </div>
+    </details>
   );
 }
 
@@ -449,9 +650,9 @@ function ExperimentView({ result }: { result: ExperimentResult }) {
     <div className="result-stack">
       <header className="result-header">
         <div>
-          <p className="overline">Experiment {result.experiment_id}</p>
+          <p className="overline">{t("Experiment")}{result.experiment_id}</p>
           <h2>{result.topic}</h2>
-          <p>Retrieval query: {result.retrieval_query}</p>
+          <p>{t("Retrieval query:")}{result.retrieval_query}</p>
         </div>
       </header>
 
@@ -463,7 +664,7 @@ function ExperimentView({ result }: { result: ExperimentResult }) {
           <header className="result-header compact">
             <div>
               <p className="overline">
-                Selected Run {selectedRun.run_index || selectedRunIndex + 1} | {conditionLabel(selectedRun.condition)}
+                {t("Selected Run")}{selectedRun.run_index || selectedRunIndex + 1} | {conditionLabel(selectedRun.condition)}
               </p>
               <h3>{selectedRun.topic}</h3>
             </div>
@@ -481,14 +682,14 @@ function SummaryTable({ title, rows }: { title: string; rows: Array<Record<strin
     <section className="table-panel">
       <div className="card-title">
         <BarChart3 aria-hidden="true" />
-        <h3>{title}</h3>
+        <h3>{t(title)}</h3>
       </div>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
               {columns.map((column) => (
-                <th key={column}>{formatColumn(column)}</th>
+                <th key={column}>{t(formatColumn(column))}</th>
               ))}
             </tr>
           </thead>
@@ -520,20 +721,20 @@ function RunTable({
     <section className="table-panel">
       <div className="card-title">
         <ClipboardList aria-hidden="true" />
-        <h3>Experiment Runs</h3>
+        <h3>{t("Experiment Runs")}</h3>
       </div>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Run</th>
-              <th>Condition</th>
-              <th>Average Score</th>
-              <th>Latency</th>
-              <th>Tokens</th>
-              <th>Papers</th>
-              <th>Completeness</th>
-              <th>Result</th>
+              <th>{t("Run")}</th>
+              <th>{t("Condition")}</th>
+              <th>{t("Average Score")}</th>
+              <th>{t("Latency")}</th>
+              <th>{t("Tokens")}</th>
+              <th>{t("Papers")}</th>
+              <th>{t("Completeness")}</th>
+              <th>{t("Result")}</th>
             </tr>
           </thead>
           <tbody>
@@ -550,8 +751,7 @@ function RunTable({
                 </td>
                 <td>
                   <button className="table-action" type="button" onClick={() => onSelect(index)}>
-                    View
-                  </button>
+                    {t("View")}</button>
                 </td>
               </tr>
             ))}
@@ -580,12 +780,12 @@ function MetricsPanel({ metrics }: { metrics: RunMetrics }) {
     <section className="metrics-panel">
       <div className="card-title">
         <BarChart3 aria-hidden="true" />
-        <h3>Experiment Record</h3>
+        <h3>{t("Experiment Record")}</h3>
       </div>
       <div className="metrics-grid">
         {rows.map(([label, value]) => (
           <div key={label}>
-            <span>{label}</span>
+            <span>{t(label)}</span>
             <strong>{value}</strong>
           </div>
         ))}
@@ -599,7 +799,7 @@ function CritiquePanel({ critique }: { critique: Record<string, unknown> }) {
     <section className="group-panel">
       <div className="card-title">
         <ClipboardList aria-hidden="true" />
-        <h3>Stage-Aware Draft Critique</h3>
+        <h3>{t("Stage-Aware Draft Critique")}</h3>
       </div>
       <div className="metrics-grid">
         {Object.entries(critique).map(([key, value]) => (
@@ -615,7 +815,7 @@ function CritiqueItem({ label, value }: { label: string; value: unknown }) {
   if (Array.isArray(value)) {
     return (
       <div className="critique-block">
-        <span>{displayLabel}</span>
+        <span>{t(displayLabel)}</span>
         <div className="critique-subgrid">
           {value.map((item, index) => (
             <CritiqueItem key={`${label}-${index}`} label={`${index + 1}`} value={item} />
@@ -641,7 +841,7 @@ function CritiqueItem({ label, value }: { label: string; value: unknown }) {
   return (
     <div>
       <span>{displayLabel}</span>
-      <strong>{String(value ?? "Not recorded")}</strong>
+      <strong>{t(String(value ?? "Not recorded"))}</strong>
     </div>
   );
 }
@@ -657,13 +857,13 @@ function GroupSelectionPanel({ selection }: { selection: NonNullable<ResearchRes
     <section className="group-panel">
       <div className="card-title">
         <BarChart3 aria-hidden="true" />
-        <h3>Group-Based Candidate Selection</h3>
+        <h3>{t("Group-Based Candidate Selection")}</h3>
       </div>
       <div className="candidate-stage-grid">
         {stages.map(([title, stage]) =>
           stage ? (
             <article className="candidate-stage" key={title}>
-              <h4>{title}</h4>
+              <h4>{t(title)}</h4>
               <p className="selected-text">{stage.selected_text || "No selected candidate recorded."}</p>
               {stage.candidates?.length ? (
                 <div className="candidate-list">
@@ -694,8 +894,8 @@ function EmptyState() {
   return (
     <div className="empty-state">
       <ClipboardList aria-hidden="true" />
-      <h2>Ready for testing</h2>
-      <p>Enter a topic, run demo data, or connect to the backend endpoint.</p>
+      <h2>{t("Ready for testing")}</h2>
+      <p>{t("Enter a topic, run demo data, or connect to the backend endpoint.")}</p>
     </div>
   );
 }
@@ -704,8 +904,8 @@ function LoadingState({ label }: { label: string }) {
   return (
     <div className="empty-state">
       <Loader2 className="spin" aria-hidden="true" />
-      <h2>{label}</h2>
-      <p>The backend runs selected conditions sequentially to reduce rate-limit risk.</p>
+      <h2>{t(label)}</h2>
+      <p>{t("The backend runs selected conditions sequentially to reduce rate-limit risk.")}</p>
     </div>
   );
 }
@@ -714,7 +914,7 @@ function ErrorMessage({ message }: { message: string }) {
   return (
     <div className="message error">
       <AlertCircle aria-hidden="true" />
-      <span>{message}</span>
+      <span>{t(message)}</span>
     </div>
   );
 }
@@ -722,20 +922,16 @@ function ErrorMessage({ message }: { message: string }) {
 function PaperSection({ papers }: { papers: Paper[] }) {
   return (
     <section className="panel-section">
-      <h3>Retrieved Papers</h3>
-      <div className="paper-grid">
+      <h3>{t("Retrieved Papers")}</h3>
+      <ul className="paper-links">
         {papers.map((paper, index) => (
-          <article className="paper-card" key={`${paper.title}-${index}`}>
+          <li key={`${paper.title}-${index}`}>
             <a href={paper.url} target="_blank" rel="noreferrer">
               {paper.title}
             </a>
-            <p className="paper-meta">
-              {[paper.source, paper.authors.join(", ") || "Unknown author"].filter(Boolean).join(" | ")}
-            </p>
-            <p>{paper.abstract}</p>
-          </article>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
@@ -745,16 +941,16 @@ function LiteratureThemesPanel({ themes }: { themes: NonNullable<ResearchResult[
     <section className="panel-section">
       <div className="card-title">
         <BookOpen aria-hidden="true" />
-        <h3>Literature Themes</h3>
+        <h3>{t("Literature Themes")}</h3>
       </div>
       <div className="theme-grid">
         {themes.map((theme, index) => (
           <article className="theme-card" key={`${theme.theme}-${index}`}>
             <h4>{theme.theme}</h4>
-            <p className="paper-meta">Papers: {theme.paper_indices.join(", ")}</p>
+            <p className="paper-meta">{t("Papers:")}{theme.paper_indices.join(", ")}</p>
             <p>{theme.summary}</p>
-            {theme.limitations ? <p><strong>Limitations:</strong> {theme.limitations}</p> : null}
-            {theme.gap_relevance ? <p><strong>Gap relevance:</strong> {theme.gap_relevance}</p> : null}
+            {theme.limitations ? <p><strong>{t("Limitations:")}</strong> {theme.limitations}</p> : null}
+            {theme.gap_relevance ? <p><strong>{t("Gap relevance:")}</strong> {theme.gap_relevance}</p> : null}
           </article>
         ))}
       </div>
@@ -767,22 +963,22 @@ function EvidenceNotesPanel({ notes }: { notes: NonNullable<ResearchResult["evid
     <section className="panel-section">
       <div className="card-title">
         <BookOpen aria-hidden="true" />
-        <h3>Evidence Notes</h3>
+        <h3>{t("Evidence Notes")}</h3>
       </div>
       <div className="theme-grid">
         {notes.map((note, index) => note.paper_id ? (
           <article className="theme-card" key={`${note.paper_id}-${index}`}>
             <h4>{note.paper_id}: {note.title || "Untitled paper"}</h4>
-            {note.source_excerpt ? <p><strong>Abstract excerpt:</strong> {note.source_excerpt}</p> : null}
-            {note.problem ? <p><strong>Problem:</strong> {note.problem}</p> : null}
-            {note.method ? <p><strong>Method:</strong> {note.method}</p> : null}
-            {note.evidence ? <p><strong>Evidence:</strong> {note.evidence}</p> : null}
-            {note.limitation ? <p><strong>Limitation:</strong> {note.limitation}</p> : null}
-            {note.gap_relevance ? <p><strong>Gap relevance:</strong> {note.gap_relevance}</p> : null}
+            {note.source_excerpt ? <p><strong>{t("Abstract excerpt:")}</strong> {note.source_excerpt}</p> : null}
+            {note.problem ? <p><strong>{t("Problem:")}</strong> {note.problem}</p> : null}
+            {note.method ? <p><strong>{t("Method:")}</strong> {note.method}</p> : null}
+            {note.evidence ? <p><strong>{t("Evidence:")}</strong> {note.evidence}</p> : null}
+            {note.limitation ? <p><strong>{t("Limitation:")}</strong> {note.limitation}</p> : null}
+            {note.gap_relevance ? <p><strong>{t("Gap relevance:")}</strong> {note.gap_relevance}</p> : null}
           </article>
         ) : (
           <article className="theme-card" key={`unbound-${index}`}>
-            <p>This note could not be linked to a source abstract.</p>
+            <p>{t("This note could not be linked to a source abstract.")}</p>
           </article>
         ))}
       </div>
@@ -795,7 +991,7 @@ function EmbeddingEvidencePanel({ analysis }: { analysis: Record<string, unknown
     <section className="group-panel">
       <div className="card-title">
         <Search aria-hidden="true" />
-        <h3>Embedding Evidence</h3>
+        <h3>{t("Embedding Evidence")}</h3>
       </div>
       <div className="metrics-grid">
         {Object.entries(analysis).map(([key, value]) => (
@@ -811,7 +1007,7 @@ function LogicGraphPanel({ graph }: { graph: NonNullable<ResearchResult["proposa
     <section className="group-panel">
       <div className="card-title">
         <BrainCircuit aria-hidden="true" />
-        <h3>Proposal Logic Graph</h3>
+        <h3>{t("Proposal Logic Graph")}</h3>
       </div>
       <div className="metrics-grid">
         {Object.entries(graph).map(([key, value]) => (
@@ -837,26 +1033,26 @@ function EvaluationPanel({ evaluation, fallbackReason }: { evaluation: Evaluatio
     <section className="evaluation-panel">
       <div className="card-title">
         <BarChart3 aria-hidden="true" />
-        <h3>Self-Evaluation</h3>
+        <h3>{t("Self-Evaluation")}</h3>
       </div>
 
       {typeof evaluation.weighted_total === "number" ? (
         <div className="final-score-card">
-          <span>Final Proposal Score</span>
+          <span>{t("Final Proposal Score")}</span>
           <strong>{evaluation.weighted_total.toFixed(1)}/100</strong>
         </div>
       ) : (
         <div className="final-score-card unavailable">
-          <span>Final Proposal Score</span>
-          <strong>Not available</strong>
-          {fallbackReason ? <p>LLM evaluation fell back: {fallbackReason}</p> : null}
+          <span>{t("Final Proposal Score")}</span>
+          <strong>{t("Not available")}</strong>
+          {fallbackReason ? <p>{t("LLM evaluation fell back:")}{fallbackReason}</p> : null}
         </div>
       )}
 
       <div className="score-grid">
         {scores.map(([label, score]) => (
           <div className="score-card" key={label}>
-            <span>{label}</span>
+            <span>{t(label)}</span>
             <strong>{score}/5</strong>
             <div className="score-track">
               <i style={{ width: `${score * 20}%` }} />
@@ -877,17 +1073,17 @@ function RubricScoreTable({ scores }: { scores: NonNullable<Evaluation["rubric_s
       <table>
         <thead>
           <tr>
-            <th>Criterion</th>
-            <th>Weight</th>
-            <th>Score</th>
-            <th>Level</th>
-            <th>Justification</th>
+            <th>{t("Criterion")}</th>
+            <th>{t("Weight")}</th>
+            <th>{t("Score")}</th>
+            <th>{t("Level")}</th>
+            <th>{t("Justification")}</th>
           </tr>
         </thead>
         <tbody>
           {scores.map((score) => (
             <tr key={score.criterion}>
-              <td>{score.criterion}</td>
+              <td>{t(score.criterion)}</td>
               <td>{score.weight}</td>
               <td>{score.score}</td>
               <td>{score.level}</td>

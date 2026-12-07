@@ -1,4 +1,5 @@
 import json
+from collections.abc import Awaitable, Callable
 from time import perf_counter
 from typing import Any
 from uuid import uuid4
@@ -16,6 +17,8 @@ from app.literature_clustering import (
 )
 from app.literature_client import add_unique_paper, clean_retrieval_query, search_literature
 from app.llm_client import LLMClient
+from app.model_options import connection_for, resolve_options, temperature_parameter
+from app.query_translation import contains_chinese, english_query
 from app.models import BaselineResult, ClaimEvidence, Evaluation, EvidenceNote, Paper, ResearchRequest, ResearchResult, RunMetrics
 from app.prompts import format_papers_context, load_prompt
 from app.rubric import build_evaluation_prompt, evaluation_from_rubric_response
@@ -87,12 +90,23 @@ async def run_research_pipeline(
     *,
     fixed_paper_order: bool = False,
 ) -> ResearchResult:
-    llm = LLMClient()
+    request = resolve_options(request)
+    language = request.output_language
+    if language == "auto":
+        language = "zh" if contains_chinese(request.topic) else "en"
+    llm = LLMClient(
+        model=request.generation_model, embedding_model=request.embedding_model,
+        reviewer_model=request.reviewer_model, temperature=request.temperature,
+        output_language="Chinese" if language == "zh" else "English",
+    )
     try:
+        if request.execution_mode == "autonomous":
+            from app.autonomous import run_autonomous
+
+            return await run_autonomous(llm, request)
         return await _run_research_pipeline(llm, request, papers_override, retrieval_snapshot_id_override, fixed_paper_order)
     finally:
-        if llm.client:
-            await llm.client.close()
+        await llm.close()
 
 
 async def _run_research_pipeline(
@@ -111,7 +125,9 @@ async def _run_research_pipeline(
     if retrieval_query != request.topic.strip():
         print(f"[pipeline] retrieval query={retrieval_query!r}", flush=True)
     embedding_analysis: dict[str, Any] = {}
+    fulltext = {}
     uses_literature = request.condition not in {"baseline_with_retrieval", "multi_stage_without_retrieval"}
+    persistent_rag = bool(uses_literature and papers_override is None and execution and settings.database_url and settings.rag_enabled)
     if not uses_literature:
         papers = []
         retrieval_snapshot_id = None
@@ -121,30 +137,39 @@ async def _run_research_pipeline(
         papers = papers_override
         retrieval_snapshot_id = retrieval_snapshot_id_override
         print(f"[pipeline] reusing retrieval snapshot: {retrieval_snapshot_id}", flush=True)
+    elif persistent_rag:
+        from app.rag import retrieve_checkpointed
+        llm.cache_embeddings = True
+        retrieved = await retrieve_checkpointed(llm, request)
+        papers = [Paper.model_validate(p) for p in retrieved["papers"]]
+        retrieval_snapshot_id = retrieved["snapshot_id"]
+        retrieval_query = retrieved["query"]
+        embedding_analysis["retrieval_database"] = retrieved["metadata"]
+        fulltext = retrieved["metadata"].get("fulltext", {})
+        embedding_analysis["retrieval_sources"] = retrieved["metadata"].get("sources", {})
+        embedding_analysis["retrieval_followup"] = {"skipped": "immutable_snapshot", "resolved": False}
     else:
         print("[pipeline] searching literature sources", flush=True)
-        papers, source_status = await retrieve_for_run(request.topic, request.max_papers, "initial_retrieval")
+        retrieval_query = await english_query(llm, retrieval_query)
+        papers, source_status = await retrieve_for_run(retrieval_query, request.max_papers, "initial_retrieval")
         embedding_analysis["retrieval_sources"] = source_status
         retrieval_snapshot_id = None
-    if uses_literature and not fixed_paper_order:
+    if uses_literature and not fixed_paper_order and not persistent_rag:
         embedding_analysis["retrieval_candidates"] = [paper.model_dump(mode="json") for paper in papers]
         papers, rerank_scores = await rerank_papers_by_query(llm, retrieval_query, papers)
         embedding_analysis["retrieval_reranking"] = rerank_scores
     evidence_notes = await generate_evidence_notes(llm, request.topic, papers)
-    if uses_literature and papers_override is None:
+    if uses_literature and papers_override is None and not persistent_rag:
         if llm.enabled and sum(note.paper_id is not None for note in evidence_notes) < min(request.max_papers, 2):
             papers, evidence_notes, followup = await supplement_evidence(
                 llm, request.topic, retrieval_query, request.max_papers, papers, evidence_notes,
             )
             embedding_analysis["retrieval_followup"] = followup
-        retrieval_snapshot_id = (
-            f"job-{run_id}" if execution else save_retrieval_snapshot(
-                request.topic, request.max_papers, papers, retrieval_query, embedding_analysis
-            )
-        )
     print(f"[pipeline] literature search returned {len(papers)} paper(s)", flush=True)
     literature_themes = [] if not uses_literature else await cluster_literature(llm, papers)
     evidence_notes_context = format_evidence_notes(evidence_notes)
+    from app.fulltext import context as fulltext_context
+    evidence_notes_context = "\n\n".join(part for part in [evidence_notes_context, fulltext_context(fulltext)] if part)
     themes_context = format_literature_themes(literature_themes)
     retrieval_context = (
         "\n\n".join(part for part in [themes_context, evidence_notes_context] if part)
@@ -237,6 +262,10 @@ async def _run_research_pipeline(
             baseline = await run_baseline(llm, request.topic, context)
         print("[pipeline] completed with LLM output", flush=True)
     except Exception as exc:
+        if execution:
+            # Durable tasks deliver saved artifacts through the owner-scoped endpoint.
+            # Keep the original failure and avoid replacing a real draft with demo text.
+            raise
         fallback_reason = f"{type(exc).__name__}: {exc}"
         print(f"[pipeline] falling back because: {fallback_reason}", flush=True)
         baseline = None
@@ -299,21 +328,46 @@ async def _run_research_pipeline(
     claim_evidence = []
     claim_audit_status = None
     if uses_literature and llm.enabled and not fallback_reason and stage_data.get("proposal"):
-        audit = await audit_claims(llm, stage_data["proposal"], evidence_notes_context, papers)
+        audit = await audit_claims(llm, stage_data["proposal"], evidence_notes_context, papers,
+                                  **({"fulltext_chunks": fulltext["selected_chunks"]} if fulltext.get("selected_chunks") else {}))
         claim_evidence = audit or []
         claim_audit_status = "completed" if audit is not None else "unavailable"
+        if papers_override is None and "retrieval_followup" not in embedding_analysis:
+            pending = [item.claim for item in claim_evidence if item.status == "needs_verification"]
+            if pending:
+                additions, notes, detail = await supplement_claim(
+                    llm, request.topic, retrieval_query, papers, pending[0],
+                )
+                embedding_analysis["retrieval_followup"] = detail
+                if notes:
+                    papers = [*papers, *additions]
+                    evidence_notes = [*evidence_notes, *notes]
+                    checked = await audit_claims(
+                        llm, stage_data["proposal"], format_evidence_notes(evidence_notes), papers,
+                        only_claims=pending,
+                    )
+                    supported = {item.claim: item for item in checked or [] if item.status == "supported"}
+                    claim_evidence = [supported.get(item.claim, item) for item in claim_evidence]
+                    detail["resolved"] = pending[0] in supported
+
+    if uses_literature and papers_override is None:
+        retrieval_snapshot_id = retrieval_snapshot_id or (
+            f"job-{run_id}" if execution else save_retrieval_snapshot(
+                request.topic, request.max_papers, papers, retrieval_query, embedding_analysis
+            )
+        )
 
     metrics = RunMetrics(
         condition=request.condition,
-        model=settings.llm_model,
-        temperature=settings.llm_temperature,
+        model=request.generation_model,
+        temperature=request.temperature,
         retrieval_query=retrieval_query,
         retrieval_snapshot_id=retrieval_snapshot_id,
         latency_ms=round((perf_counter() - started_at) * 1000),
         prompt_tokens=llm.prompt_tokens or None,
         completion_tokens=llm.completion_tokens or None,
         total_tokens=llm.total_tokens or None,
-        json_valid=all(call.error_type != "JSONDecodeError" for call in llm.calls),
+        json_valid=all(call.error_type not in {"JSONDecodeError", "ModelResponseFormatError"} for call in llm.calls),
         required_field_completeness=calculate_field_completeness(stage_data, evaluation, baseline),
         failed_requests=sum(call.error_type is not None for call in llm.calls),
         retry_count=sum(call.retry_count or 0 for call in llm.calls),
@@ -321,6 +375,20 @@ async def _run_research_pipeline(
         llm_calls=llm.calls,
     )
     result = ResearchResult(
+        execution_config={
+            **request.model_dump(include={"generation_model", "embedding_model", "reviewer_model", "temperature", "output_language"}),
+            "reviewer_temperature": 0.3, "original_topic": request.topic, "retrieval_query": retrieval_query,
+            "generation_temperature_applied": bool(temperature_parameter(request.generation_model, request.temperature)),
+            "reviewer_temperature_applied": bool(temperature_parameter(request.reviewer_model, 0.3)),
+            "model_routes": {
+                role: {key: value for key, value in connection_for(model, kind).items() if key in {"provider", "api_model"}}
+                for role, model, kind in (
+                    ("generation", request.generation_model, "chat"), ("reviewer", request.reviewer_model, "chat"),
+                    ("embedding", request.embedding_model, "embedding"),
+                )
+            },
+            "actual_output_language": ("zh" if contains_chinese(request.topic) else "en") if request.output_language == "auto" else request.output_language,
+        },
         run_id=run_id,
         experiment_id=request.experiment_id,
         run_index=request.run_index,
@@ -393,24 +461,8 @@ async def supplement_evidence(
         reason = "source_abstracts_missing"
     else:
         reason = "insufficient_bound_evidence"
-    fallback_query = f"{query[:440]} systematic review empirical evaluation"
-    try:
-        response = await llm.complete_json(
-            SYSTEM_PROMPT,
-            "Write a single literature search query for published studies with empirical findings "
-            "or evaluation baselines for this research topic. Focus on a concrete gap in the "
-            "available titles and abstracts. Return JSON with a single string key query.\n"
-            f"Topic: {topic}\nRetrieved titles: {[paper.title for paper in papers]}",
-            stage="targeted_retrieval_query",
-        )
-        proposed = response.get("query")
-        if isinstance(proposed, str) and 3 <= len(proposed.strip()) <= 500:
-            fallback_query = proposed.strip()
-    except Exception:
-        pass
-    if clean_retrieval_query(fallback_query).casefold() == clean_retrieval_query(query).casefold():
-        fallback_query = f"{query[:440]} systematic review empirical evaluation"
-    retrieved, source_status = await retrieve_for_run(fallback_query, limit, "targeted_retrieval")
+    followup_query = await targeted_query(llm, topic, query, papers)
+    retrieved, source_status = await retrieve_for_run(followup_query, limit, "targeted_retrieval")
     bound_ids = {note.paper_id for note in notes if note.paper_id}
     grounded = [paper for index, paper in enumerate(papers, start=1) if f"P{index}" in bound_ids]
     seen: set[str] = set()
@@ -420,7 +472,7 @@ async def supplement_evidence(
             add_unique_paper(candidates, seen, paper)
     candidates = candidates[:limit]
     details = {
-        "reason": reason, "query": fallback_query, "candidates": [paper.model_dump(mode="json") for paper in retrieved],
+        "reason": reason, "query": followup_query, "candidates": [paper.model_dump(mode="json") for paper in retrieved],
         "sources": source_status,
         "resolved": False,
     }
@@ -432,13 +484,68 @@ async def supplement_evidence(
     return papers, notes, details
 
 
+async def targeted_query(llm: LLMClient, topic: str, query: str, papers: list[Paper], claim: str = "") -> str:
+    default_query = (
+        f"{query[:220]} {claim[:200]}" if claim else f"{query[:440]} systematic review empirical evaluation"
+    )
+    try:
+        response = await llm.complete_json(
+            SYSTEM_PROMPT,
+            "Write a single literature search query for published studies with empirical findings "
+            "or evaluation baselines for this research topic. Focus on a concrete gap in the "
+            "available titles and abstracts. Return JSON with a single string key query.\n"
+            f"Topic: {topic}\nRetrieved titles: {[paper.title for paper in papers]}"
+            f"\nUnverified claim to find supporting or conflicting evidence for: {claim}",
+            stage="targeted_retrieval_query",
+        )
+        proposed = response.get("query")
+        if (
+            isinstance(proposed, str)
+            and 3 <= len(proposed.strip()) <= 500
+            and clean_retrieval_query(proposed).casefold() != clean_retrieval_query(query).casefold()
+        ):
+            return await english_query(llm, proposed.strip())
+    except Exception:
+        pass
+    return await english_query(llm, default_query)
+
+
+async def supplement_claim(
+    llm: LLMClient, topic: str, query: str, papers: list[Paper], claim: str,
+) -> tuple[list[Paper], list[EvidenceNote], dict]:
+    detail: dict = {"reason": "unverified_key_claim", "claim": claim, "resolved": False}
+    limit = min(2, 10 - len(papers))
+    if limit <= 0:
+        return [], [], {**detail, "skipped": "paper_limit"}
+    followup = await targeted_query(llm, topic, query, papers, claim)
+    retrieved, sources = await retrieve_for_run(followup, limit, "targeted_retrieval")
+    detail.update(query=followup, sources=sources, candidates=[paper.model_dump(mode="json") for paper in retrieved])
+    seen: set[str] = set()
+    existing: list[Paper] = []
+    for paper in papers:
+        add_unique_paper(existing, seen, paper)
+    additions: list[Paper] = []
+    for paper in retrieved:
+        if paper.evidence_scope == "abstract":
+            add_unique_paper(additions, seen, paper)
+    additions = additions[:limit]
+    notes = await generate_evidence_notes(
+        llm, f"{topic}\nLook for evidence concerning this unverified claim: {claim}",
+        additions, first_paper_index=len(papers) + 1,
+    )
+    return additions, [note for note in notes if note.paper_id], detail
+
+
 async def audit_claims(
     llm: LLMClient, proposal: str, evidence_context: str, papers: list[Paper],
+    *, only_claims: list[str] | None = None,
+    fulltext_chunks: list[dict] | None = None,
 ) -> list[ClaimEvidence] | None:
     try:
         response = await llm.complete_json(
             SYSTEM_PROMPT,
-            load_prompt("claim_evidence.txt").format(proposal=proposal, evidence_context=evidence_context),
+            load_prompt("claim_evidence.txt").format(proposal=proposal, evidence_context=evidence_context)
+            + (f"\nOnly review these exact claims: {json.dumps(only_claims)}" if only_claims else ""),
             stage="claim_evidence",
         )
     except Exception as exc:
@@ -456,20 +563,36 @@ async def audit_claims(
         if not isinstance(item, dict):
             continue
         claim = str(item.get("claim") or "").strip()
-        if not claim or claim not in proposal or claim in seen:
+        if not claim or claim not in proposal or claim in seen or (only_claims and claim not in only_claims):
             continue
         seen.add(claim)
         paper_id = str(item.get("paper_id") or "").strip().upper()
         paper = eligible.get(paper_id)
         excerpt = str(item.get("excerpt") or "").strip()
+        chunk = next((row for row in fulltext_chunks or [] if row["id"] == item.get("chunk_id") and row["paper_id"] == paper_id), None)
+        chunk_start = chunk["text"].find(excerpt) if chunk and excerpt else -1
+        if item.get("supported") is True and chunk_start >= 0 and chunk.get('kind') != 'figure_ocr':
+            from app.evidence_chunks import quote_spans
+            locations=quote_spans(chunk,chunk_start,chunk_start+len(excerpt))
+            result.append(ClaimEvidence(claim=claim, status="supported", paper_id=paper_id, excerpt=excerpt,
+                source_located=True, quote_matched=True, semantic_reviewed=True, semantic_support=True,
+                evidence_scope="fulltext", fulltext_chunk_id=chunk["id"], page=locations[0]['page'] if locations else chunk['page'],
+                page_end=locations[-1]['page'] if locations else chunk.get('page_end',chunk['page']),
+                source_spans=locations,
+                source_start=chunk["start"] + chunk_start, source_end=chunk["start"] + chunk_start + len(excerpt)))
+            continue
         start = paper.abstract.find(excerpt) if paper and excerpt else -1
         if item.get("supported") is True and start >= 0:
             result.append(ClaimEvidence(
                 claim=claim, status="supported", paper_id=paper_id, excerpt=excerpt,
+                source_located=True, quote_matched=True, semantic_reviewed=True, semantic_support=True,
                 abstract_start=start, abstract_end=start + len(excerpt),
             ))
         else:
-            result.append(ClaimEvidence(claim=claim, status="needs_verification"))
+            result.append(ClaimEvidence(claim=claim, status="needs_verification",
+                paper_id=paper_id if paper or chunk else None, source_located=bool(paper or chunk),
+                quote_matched=bool(chunk_start >= 0 or start >= 0), semantic_reviewed=True,
+                semantic_support=item.get("supported") if isinstance(item.get("supported"), bool) else None))
     return result
 
 
@@ -480,6 +603,7 @@ async def run_llm_stages(
     papers: list[Paper],
     *,
     pipeline_mode: str = "full",
+    capture_review: Callable[[str, str], Awaitable[str]] | None = None,
 ) -> tuple[dict[str, str], dict[str, Any]]:
     embedding_analysis: dict[str, Any] = {}
     use_retrieval_evidence = bool(papers_context.strip())
@@ -877,15 +1001,25 @@ async def run_llm_stages(
         if pipeline_mode == "judgement_light"
         else None
     )
+    async def review(prompt_name: str, inputs: dict[str, str], key: str) -> str:
+        if capture_review is not None:
+            prompt = load_prompt(prompt_name).format(topic=topic, papers_context=proposal_evidence_context, **inputs)
+            return await capture_review(key, prompt)
+        return await run_text_stage(
+            llm,
+            prompt_name,
+            topic,
+            proposal_evidence_context,
+            inputs,
+            key,
+        )
+
     if pipeline_mode == "judgement_light":
         bad_proposal_pattern_detector = "Skipped in judgement_light mode."
         evidence_claim_alignment = "Skipped in judgement_light mode."
     else:
-        bad_proposal_pattern_detector = await run_text_stage(
-            llm,
+        bad_proposal_pattern_detector = await review(
             "bad_proposal_pattern_detector.txt",
-            topic,
-            proposal_evidence_context,
             {
                 "literature_tension_graph": literature_tension_graph,
                 "research_problem_validity_check": research_problem_validity_check,
@@ -896,11 +1030,8 @@ async def run_llm_stages(
             },
             "bad_proposal_pattern_detector",
         )
-        evidence_claim_alignment = await run_text_stage(
-            llm,
+        evidence_claim_alignment = await review(
             "evidence_claim_alignment.txt",
-            topic,
-            proposal_evidence_context,
             {
                 "supporting_paper_ids": ", ".join(gap_data.get("supporting_paper_ids") or []),
                 "evidence_reasoning": str(gap_data.get("evidence_reasoning") or ""),
@@ -1793,10 +1924,12 @@ async def generate_evidence_notes(
     llm: LLMClient,
     topic: str,
     papers: list[Paper],
+    *,
+    first_paper_index: int = 1,
 ) -> list[EvidenceNote]:
     abstracts = {
         f"P{index}": paper
-        for index, paper in enumerate(papers, start=1)
+        for index, paper in enumerate(papers, start=first_paper_index)
         if paper.evidence_scope == "abstract"
     }
     if not abstracts:
@@ -1979,8 +2112,10 @@ async def run_evaluation(
     print("[pipeline] LLM stage start: evaluation", flush=True)
     data = await llm.complete_json(
         SYSTEM_PROMPT,
-        build_evaluation_prompt(topic=topic, papers_context=papers_context, stage_data=stage_data),
+        build_evaluation_prompt(topic=topic, papers_context=papers_context, stage_data=stage_data,
+                                compact=bool(getattr(current_execution.get(), "compact_outputs", False))),
         stage=stage,
+        reviewer=True,
     )
     print("[pipeline] LLM stage done: evaluation", flush=True)
     return evaluation_from_rubric_response(data)

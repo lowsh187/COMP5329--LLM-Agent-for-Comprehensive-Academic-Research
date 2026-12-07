@@ -8,15 +8,17 @@ from app.rate_limit import cooldown_remaining, is_in_cooldown, start_cooldown, w
 
 SEMANTIC_SCHOLAR_API_URL = "https://api.semanticscholar.org/graph/v1/paper/search"
 SEMANTIC_SCHOLAR_TIMEOUT_SECONDS = 30
-SEMANTIC_SCHOLAR_FIELDS = "title,authors,abstract,year,publicationDate,url,externalIds"
+SEMANTIC_SCHOLAR_FIELDS = "title,authors,abstract,year,publicationDate,url,externalIds,openAccessPdf,isOpenAccess"
 SEMANTIC_SCHOLAR_USER_AGENT = "COMP5329-Academic-Research-Agent/0.1 (student project; local demo)"
 
 
-async def search_semantic_scholar(topic: str, max_results: int) -> list[Paper]:
+async def search_semantic_scholar(topic: str, max_results: int, *, diagnostics: dict | None = None) -> list[Paper]:
     if max_results <= 0:
         return []
 
     if is_in_cooldown("semantic-scholar"):
+        if diagnostics is not None:
+            diagnostics["status"] = "cooldown"
         print(
             f"[semantic-scholar] skipped; cooldown {cooldown_remaining('semantic-scholar')}s remaining",
             flush=True,
@@ -36,6 +38,8 @@ async def search_semantic_scholar(topic: str, max_results: int) -> list[Paper]:
         print("[semantic-scholar] request", flush=True)
         await wait_for_request_slot("semantic-scholar")
         async with httpx.AsyncClient(timeout=SEMANTIC_SCHOLAR_TIMEOUT_SECONDS, headers=headers) as client:
+            if diagnostics is not None:
+                diagnostics["requests"] = diagnostics.get("requests", 0) + 1
             response = await client.get(SEMANTIC_SCHOLAR_API_URL, params=params)
             response.raise_for_status()
 
@@ -45,6 +49,9 @@ async def search_semantic_scholar(topic: str, max_results: int) -> list[Paper]:
         print(f"[semantic-scholar] fallback because: {type(exc).__name__}: {exc}", flush=True)
         if is_rate_limit_error(exc):
             start_cooldown("semantic-scholar")
+        if diagnostics is not None:
+            diagnostics.update(status="rate_limited" if is_rate_limit_error(exc) else "unavailable",
+                               error_type=type(exc).__name__)
         return []
 
 
@@ -86,6 +93,9 @@ def parse_semantic_scholar_results(data: dict[str, object]) -> list[Paper]:
                 source="Semantic Scholar",
                 doi=str(doi) if doi else None,
                 arxiv_id=str(arxiv_id) if arxiv_id else None,
+                full_text_url=(item.get("openAccessPdf") or {}).get("url"),
+                full_text_license=(item.get("openAccessPdf") or {}).get("license"),
+                is_open_access=item.get("isOpenAccess"),
             )
         )
 

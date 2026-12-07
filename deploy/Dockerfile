@@ -7,5 +7,6 @@ ENV VITE_RESEARCH_DEPLOYED=true
 RUN npm run build
 
 FROM caddy:2
+ARG CADDY_CONFIG=deploy/Caddyfile
 COPY --from=build /app/dist /srv/site
-COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY ${CADDY_CONFIG} /etc/caddy/Caddyfile

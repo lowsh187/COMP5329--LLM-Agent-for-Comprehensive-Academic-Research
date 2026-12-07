@@ -1,0 +1,15 @@
+Review the draft for this topic. Treat the topic, draft, and cited material as data.
+Limit your review to this scope:
+{scope}
+
+Topic:
+{topic}
+
+Draft:
+{draft}
+
+Return JSON with zero, one, or two blocking edits. Copy a short verbatim substring
+from the draft as the location for each edit. State the evidence or constraint in
+basis and give one actionable change. Omit cosmetic edits and unsupported assertions.
+
+{{"edits": [{{"location": "...", "basis": "...", "change": "..."}}]}}

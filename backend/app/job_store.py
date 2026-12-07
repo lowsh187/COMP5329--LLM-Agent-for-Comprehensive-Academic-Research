@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from app.config import settings
 from app.models import ResearchRequest, ResearchResult
 from app.research_store import store_run
+from app.model_options import resolve_options
 
 
 class JobConflict(Exception):
@@ -44,14 +45,15 @@ async def migrate() -> None:
 async def submit(owner: str, key: str, request: ResearchRequest, version: str) -> dict:
     from psycopg.types.json import Jsonb
 
-    payload = request.model_dump(mode="json")
+    payload = resolve_options(request).model_dump(mode="json")
     async with transaction() as connection:
         await connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 7053209))", (owner,))
         row = await (await connection.execute(
             "SELECT * FROM jobs WHERE owner = %s AND idempotency_key = %s", (owner, key),
         )).fetchone()
         if row:
-            if row["request"] != payload:
+            previous = ResearchRequest.model_validate(row["request"]).model_dump(mode="json")
+            if previous != payload:
                 raise JobConflict
             return row
         counts = await (await connection.execute(

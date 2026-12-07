@@ -5,3 +5,5 @@ openai==1.58.1
 pydantic==2.10.4
 python-dotenv==1.0.1
 psycopg[binary]==3.2.10
+pypdf==7.1.1
+pdfplumber==0.11.11

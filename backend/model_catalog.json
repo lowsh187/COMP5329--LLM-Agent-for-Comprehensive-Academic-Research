@@ -1,0 +1,466 @@
+{
+  "version": 1,
+  "providers": {
+    "openai": {
+      "base_url_env": "OPENAI_PROVIDER_BASE_URL",
+      "api_key_env": "OPENAI_PROVIDER_API_KEY",
+      "legacy_fallback": true
+    },
+    "qwen": {
+      "base_url_env": "QWEN_PROVIDER_BASE_URL",
+      "api_key_env": "QWEN_PROVIDER_API_KEY",
+      "default_base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    },
+    "deepseek": {
+      "base_url_env": "DEEPSEEK_PROVIDER_BASE_URL",
+      "api_key_env": "DEEPSEEK_PROVIDER_API_KEY",
+      "default_base_url": "https://api.deepseek.com/v1"
+    },
+    "kimi": {
+      "base_url_env": "KIMI_PROVIDER_BASE_URL",
+      "api_key_env": "KIMI_PROVIDER_API_KEY",
+      "default_base_url": "https://api.moonshot.ai/v1"
+    },
+    "local": {
+      "base_url_env": "LOCAL_PROVIDER_BASE_URL",
+      "api_key_env": "LOCAL_PROVIDER_API_KEY",
+      "allow_no_key": true
+    },
+    "local_embedding": {
+      "base_url_env": "LOCAL_EMBEDDING_BASE_URL",
+      "api_key_env": "LOCAL_EMBEDDING_API_KEY",
+      "allow_no_key": true
+    }
+  },
+  "models": [
+    {
+      "id": "gpt-4o-mini",
+      "api_model": "gpt-4o-mini",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2
+    },
+    {
+      "id": "gpt-4o",
+      "api_model": "gpt-4o",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2
+    },
+    {
+      "id": "gpt-4.1-mini",
+      "api_model": "gpt-4.1-mini",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2
+    },
+    {
+      "id": "gpt-4.1",
+      "api_model": "gpt-4.1",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2
+    },
+    {
+      "id": "gpt-5",
+      "api_model": "gpt-5",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5-mini",
+      "api_model": "gpt-5-mini",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5-nano",
+      "api_model": "gpt-5-nano",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5.1",
+      "api_model": "gpt-5.1",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5.2",
+      "api_model": "gpt-5.2",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5.4",
+      "api_model": "gpt-5.4",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5.4-mini",
+      "api_model": "gpt-5.4-mini",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5.4-nano",
+      "api_model": "gpt-5.4-nano",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5.5",
+      "api_model": "gpt-5.5",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "api_model": "gpt-5.6-sol",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5.6-terra",
+      "api_model": "gpt-5.6-terra",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "api_model": "gpt-5.6-luna",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-6-sol",
+      "api_model": "gpt-6-sol",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-6-astra",
+      "api_model": "gpt-6-astra",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-6-luna",
+      "api_model": "gpt-6-luna",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "api_model": "gpt-6.1-sol",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "api_model": "gpt-6.1-terra",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "api_model": "gpt-6.2-astra",
+      "provider": "openai",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": false,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "id": "qwen4-max",
+        "supports_json_schema": true,
+      "label": "Qwen4-Max",
+      "provider": "qwen",
+      "api_model": "qwen4-max",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2,
+      "token_limit_parameter": "max_completion_tokens",
+      "request_options": {
+        "extra_body": {
+          "enable_thinking": false
+        }
+      }
+    },
+    {
+      "id": "qwen3.8-max",
+      "label": "Qwen3.8-Max",
+      "provider": "qwen",
+      "api_model": "qwen3.8-max",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2,
+      "request_options": {
+        "extra_body": {
+          "enable_thinking": false
+        }
+      }
+    },
+    {
+      "id": "qwen3.7-max",
+      "label": "Qwen3.7-Max",
+      "provider": "qwen",
+      "api_model": "qwen3.7-max",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2,
+      "request_options": {
+        "extra_body": {
+          "enable_thinking": false
+        }
+      }
+    },
+    {
+      "id": "qwen3.7-plus",
+      "label": "Qwen3.7-Plus",
+      "provider": "qwen",
+      "api_model": "qwen3.7-plus",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2,
+      "request_options": {
+        "extra_body": {
+          "enable_thinking": false
+        }
+      }
+    },
+    {
+      "id": "qwen3.8-flash",
+      "label": "Qwen3.8-Flash",
+      "provider": "qwen",
+      "api_model": "qwen3.8-flash",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2,
+      "request_options": {
+        "extra_body": {
+          "enable_thinking": false
+        }
+      }
+    },
+    {
+      "id": "qwen3.7-flash",
+      "label": "Qwen3.7-Flash",
+      "provider": "qwen",
+      "api_model": "qwen3.7-flash",
+      "kind": "chat",
+      "enabled": true,
+      "supports_temperature": true,
+      "temperature_min": 0,
+      "temperature_max": 2,
+      "request_options": {
+        "extra_body": {
+          "enable_thinking": false
+        }
+      }
+    },
+    {
+      "id": "deepseek-chat",
+      "label": "DeepSeek",
+      "provider": "deepseek",
+      "api_model": "deepseek-flash",
+      "kind": "chat",
+      "enabled": true,
+      "request_options": {
+        "extra_body": {
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      }
+    },
+    {
+      "id": "kimi-chat",
+      "label": "Kimi",
+      "provider": "kimi",
+      "api_model": "REPLACE_WITH_KIMI_CHAT_MODEL",
+      "kind": "chat",
+      "enabled": false,
+      "supports_temperature": false
+    },
+    {
+      "id": "local-chat",
+      "label": "Local quantized model",
+      "provider": "local",
+      "api_model": "REPLACE_WITH_LOCAL_SERVED_MODEL",
+      "kind": "chat",
+      "enabled": false,
+      "supports_json_mode": true
+    },
+    {
+      "id": "text-embedding-3-small",
+      "api_model": "text-embedding-3-small",
+      "provider": "openai",
+      "kind": "embedding",
+      "enabled": true
+    },
+    {
+      "id": "text-embedding-3-large",
+      "api_model": "text-embedding-3-large",
+      "provider": "openai",
+      "kind": "embedding",
+      "enabled": true
+    },
+    {
+      "id": "qwen3.7-text-embedding",
+      "label": "Qwen3.7 Text Embedding",
+      "provider": "qwen",
+      "api_model": "qwen3.7-text-embedding",
+      "kind": "embedding",
+      "enabled": true
+    },
+    {
+      "id": "local-embedding",
+      "label": "Local embedding model",
+      "provider": "local_embedding",
+      "api_model": "REPLACE_WITH_LOCAL_EMBEDDING_MODEL",
+      "kind": "embedding",
+      "enabled": false
+    }
+  ]
+}

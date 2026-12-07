@@ -1,7 +1,7 @@
 import asyncio
 import re
-from collections.abc import Callable, Coroutine
-from typing import Any
+from collections.abc import Awaitable
+from typing import Protocol
 
 from app.arxiv_client import fallback_papers, search_arxiv
 from app.crossref_client import search_crossref
@@ -9,7 +9,10 @@ from app.models import Paper
 from app.semantic_scholar_client import search_semantic_scholar
 from app.storage import cache_path, read_json, write_json
 
-SearchFn = Callable[[str, int], Coroutine[Any, Any, list[Paper]]]
+class SearchFn(Protocol):
+    def __call__(self, topic: str, max_results: int, *, diagnostics: dict | None = None) -> Awaitable[list[Paper]]: ...
+
+
 
 SOURCES: list[tuple[str, SearchFn]] = [
     ("arXiv", search_arxiv),
@@ -55,13 +58,15 @@ async def search_literature(topic: str, max_results: int, *, diagnostics: dict |
         start=1,
     ):
         print(f"[literature] source request {index}/{len(SOURCES)}: {source_name}", flush=True)
-        source_results = await search_fn(query, request_limit)
+        source_status: dict = {}
+        source_results = await search_fn(query, request_limit, diagnostics=source_status) if request_limit else []
         print(f"[literature] {source_name} returned {len(source_results)} paper(s)", flush=True)
         results.append(source_results)
         if diagnostics is not None:
             diagnostics["sources"][source_name] = {
-                "status": "skipped" if not request_limit else "returned" if source_results else "empty_or_unavailable",
+                "status": "skipped" if not request_limit else "returned" if source_results else "empty",
                 "returned": len(source_results),
+                **source_status,
             }
 
         if index < len(SOURCES):
@@ -147,3 +152,27 @@ def add_unique_paper(selected: list[Paper], seen: set[str], paper: Paper) -> boo
 
 def normalize_title(title: str) -> str:
     return re.sub(r"[^\w]+", " ", title.casefold()).strip()
+
+
+async def search_candidates(query: str, per_source: int, *, diagnostics: dict, source_timeout_seconds: float | None = None) -> list[Paper]:
+    """Sources expand a candidate pool; source quotas never choose the final Top K."""
+    selected, seen = [], set()
+    diagnostics.update(origin="external", sources={})
+    for index, (source, search) in enumerate(SOURCES):
+        status = {}
+        try:
+            if source_timeout_seconds is None:
+                found = await search(query, per_source, diagnostics=status)
+            else:
+                async with asyncio.timeout(source_timeout_seconds):
+                    found = await search(query, per_source, diagnostics=status)
+        except (TimeoutError, ValueError) as exc:
+            found = []
+            status.update(status="unavailable", error_type=type(exc).__name__)
+        diagnostics["sources"][source] = {"status": "returned" if found else "empty", "returned": len(found), **status}
+        for paper in found:
+            if paper.source != "Local fallback":
+                add_unique_paper(selected, seen, paper)
+        if index < len(SOURCES)-1:
+            await asyncio.sleep(SOURCE_REQUEST_DELAY_SECONDS)
+    return selected

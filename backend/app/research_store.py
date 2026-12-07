@@ -70,6 +70,7 @@ async def store_paper(connection: Any, paper: Paper, fetched_at: datetime) -> UU
     await connection.execute("INSERT INTO papers VALUES (%s) ON CONFLICT DO NOTHING", (paper_id,))
     for alias in aliases[1:]:
         previous_id = alias["paper_id"]
+        await connection.execute("DELETE FROM rag_document_heads WHERE paper_id=%s", (previous_id,))
         await connection.execute("UPDATE paper_versions SET paper_id = %s WHERE paper_id = %s", (paper_id, previous_id))
         await connection.execute("UPDATE paper_aliases SET paper_id = %s WHERE paper_id = %s", (paper_id, previous_id))
     for key in keys:
@@ -85,6 +86,16 @@ async def store_paper(connection: Any, paper: Paper, fetched_at: datetime) -> UU
         "INSERT INTO paper_sources VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
         (version, paper.source, paper.url, fetched_at),
     )
+    await connection.execute(
+        """INSERT INTO rag_documents(version_id,title,abstract,evidence_scope,created_at) VALUES (%s,%s,%s,%s,%s)
+           ON CONFLICT DO NOTHING""", (version, paper.title, paper.abstract or "", paper.evidence_scope, fetched_at),
+    )
+    await connection.execute(
+        """INSERT INTO rag_document_heads VALUES (%s,%s) ON CONFLICT(paper_id) DO UPDATE SET version_id=excluded.version_id
+           WHERE (SELECT (created_at,version_id) FROM rag_documents WHERE version_id=excluded.version_id) >
+                 (SELECT (created_at,version_id) FROM rag_documents WHERE version_id=rag_document_heads.version_id)""",
+        (paper_id, version),
+    )
     return version
 
 
@@ -97,7 +108,20 @@ async def store_run(
     versions = []
     if result.retrieval_snapshot_id:
         if job_id:
-            versions = await store_snapshot(connection, result.retrieval_snapshot_id, {
+            existing = await (await connection.execute(
+                "SELECT payload FROM retrieval_snapshots WHERE id=%s", (result.retrieval_snapshot_id,),
+            )).fetchone()
+            if existing:
+                normalized = [Paper.model_validate(paper).model_dump(mode="json") for paper in existing["payload"].get("papers", [])]
+                if normalized != payload["papers"]:
+                    raise ValueError("Run changed immutable retrieval papers")
+                rows = await (await connection.execute(
+                    "SELECT paper_version_id FROM retrieval_snapshot_papers WHERE snapshot_id=%s ORDER BY position",
+                    (result.retrieval_snapshot_id,),
+                )).fetchall()
+                versions = [row["paper_version_id"] for row in rows]
+            else:
+                versions = await store_snapshot(connection, result.retrieval_snapshot_id, {
                 "snapshot_id": result.retrieval_snapshot_id,
                 "topic": result.topic,
                 "retrieval_query": result.retrieval_query,
@@ -105,7 +129,7 @@ async def store_run(
                     key: value for key, value in (result.embedding_analysis or {}).items() if key.startswith("retrieval_")
                 },
                 "papers": payload["papers"],
-            }, result.papers)
+                }, result.papers)
         else:
             rows = await (await connection.execute(
                 "SELECT paper_version_id FROM retrieval_snapshot_papers WHERE snapshot_id = %s ORDER BY position",
@@ -137,3 +161,28 @@ async def store_run(
             "INSERT INTO claim_evidence VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
             (run_id, index, chunk_id, Jsonb(claim.model_dump(mode="json"))),
         )
+        if claim.evidence_scope == "fulltext" and claim.fulltext_chunk_id and claim.paper_id and job_id:
+            paper_index = int(claim.paper_id[1:]) - 1
+            selected = (result.embedding_analysis or {}).get("retrieval_database", {}).get("fulltext", {}).get("selected_chunks", [])
+            if not any(c["id"] == claim.fulltext_chunk_id and c["paper_id"] == claim.paper_id for c in selected):
+                raise ValueError("Full-text citation is outside the frozen evidence")
+            row = await (await connection.execute(
+                "SELECT c.payload,d.paper_version_id FROM fulltext_chunks c JOIN fulltext_documents d ON d.id=c.document_id WHERE c.id=%s",
+                (claim.fulltext_chunk_id,))).fetchone()
+            if not row or not 0 <= paper_index < len(versions) or row["paper_version_id"] != versions[paper_index]:
+                raise ValueError("Full-text citation paper mismatch")
+            chunk = row["payload"]
+            start = (claim.source_start if claim.source_start is not None else -1) - chunk["start"]
+            end = (claim.source_end if claim.source_end is not None else -1) - chunk["start"]
+            if start < 0 or end <= start or chunk["text"][start:end] != claim.excerpt:
+                raise ValueError("Full-text citation offsets do not match")
+            if chunk.get('coordinate_system') == 'chunk-local-v2':
+                from app.evidence_chunks import quote_spans
+                expected=quote_spans(chunk,start,end)
+                if (not expected or claim.source_spans != expected or claim.page_end != expected[-1]['page']
+                    or claim.page != expected[0]['page']):
+                    raise ValueError('Full-text multi-page source mapping does not match')
+            elif chunk['page'] != claim.page:
+                raise ValueError('Full-text citation page does not match')
+            await connection.execute("INSERT INTO fulltext_claim_links VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                (run_id, index, claim.fulltext_chunk_id, claim.source_start, claim.source_end))

@@ -21,12 +21,25 @@ def openai_compatible_base_url(value: str) -> str:
 
 @dataclass(frozen=True)
 class Settings:
+    fulltext_ocr: bool = os.getenv("RESEARCH_FULLTEXT_OCR", "true").lower() == "true"
+    fulltext_context_chars: int = int(os.getenv("RESEARCH_FULLTEXT_CONTEXT_CHARS", "10800"))
+    fulltext_reranker_path: str | None = env_value("RESEARCH_FULLTEXT_RERANKER_PATH")
+    fulltext_reranker_revision: str = os.getenv('RESEARCH_FULLTEXT_RERANKER_REVISION','1')
+    visual_base_url: str | None = env_value('RESEARCH_VISUAL_BASE_URL')
+    visual_model: str | None = env_value('RESEARCH_VISUAL_MODEL')
+    fulltext_enabled: bool = os.getenv("RESEARCH_FULLTEXT_ENABLED", "true").lower() == "true"
+    fulltext_dir: str = os.getenv("RESEARCH_FULLTEXT_DIR", "fulltext_files")
+    rag_enabled: bool = os.getenv("RESEARCH_RAG_ENABLED", "true").lower() == "true"
+    rag_candidates: int = int(os.getenv("RESEARCH_RAG_CANDIDATES", "100"))
+    rag_per_source: int = int(os.getenv("RESEARCH_RAG_PER_SOURCE", "20"))
+    rag_revision: str = os.getenv("RESEARCH_RAG_REVISION", "rag-v1")
     database_url: str | None = env_value("DATABASE_URL")
     research_proxy_token: str | None = env_value("RESEARCH_PROXY_TOKEN")
     jobs_per_user: int = int(os.getenv("RESEARCH_JOBS_PER_USER", "2"))
     jobs_per_minute: int = int(os.getenv("RESEARCH_JOBS_PER_MINUTE", "4"))
     job_max_attempts: int = int(os.getenv("RESEARCH_JOB_MAX_ATTEMPTS", "3"))
     job_timeout_seconds: int = int(os.getenv("RESEARCH_JOB_TIMEOUT_SECONDS", "1200"))
+    token_limits_enabled: bool = os.getenv("RESEARCH_TOKEN_LIMITS_ENABLED", "true").lower() == "true"
     job_token_budget: int = int(os.getenv("RESEARCH_JOB_TOKEN_BUDGET", "500000"))
     job_call_budget: int = int(os.getenv("RESEARCH_JOB_CALL_BUDGET", "100"))
     job_output_tokens: int = int(os.getenv("RESEARCH_JOB_OUTPUT_TOKENS", "4096"))
@@ -35,7 +48,7 @@ class Settings:
         for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",")
         if origin.strip()
     )
-    llm_api_key: str | None = env_value("LLM_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY")
+    llm_api_key: str | None = env_value("LLM_API_KEY", "OPENAI_PROVIDER_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY")
     llm_base_url: str = openai_compatible_base_url(
         env_value("LLM_BASE_URL", "DEEPSEEK_BASE_URL", "OPENAI_BASE_URL", default="https://api.openai.com/v1")
         or "https://api.openai.com/v1"

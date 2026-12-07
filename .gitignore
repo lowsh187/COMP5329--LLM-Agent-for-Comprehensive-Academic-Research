@@ -16,6 +16,15 @@ backend/.env
 deploy/.env
 /.phase1-postgres-test/
 backend/data/cache/
+/experiment-results/
 
 # Local-only historical experiment archive
 /backend/docs/recent_agent_experiment_results.md
+**/fulltext_files/
+/tmp/
+
+# Local baseline recovery artifacts
+/backend/baselines/*/backup/
+/backend/baselines/*/baseline-inputs.zip
+/backend/baselines/*/working-tree.patch
+/backend/baselines/*/untracked-files.json

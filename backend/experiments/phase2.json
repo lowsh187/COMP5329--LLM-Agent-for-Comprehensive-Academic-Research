@@ -1,0 +1,11 @@
+{
+  "generation_model": "qwen4-max",
+  "embedding_model": "qwen3.7-text-embedding",
+  "evaluation_model": "qwen4-max",
+  "temperature": 0.3,
+  "token_budget": 500000,
+  "preparation_call_budget": 100,
+  "output_tokens": 4096,
+  "trial_timeout_seconds": 1200,
+  "request_timeout_seconds": 90
+}

@@ -1,0 +1,210 @@
+{
+  "topic": "the application of ai in cybersecurity",
+  "queries": [
+    "benchmarking adversarial robustness of machine learning intrusion detection systems false positive rate latency",
+    "data poisoning and evasion attacks against AI cybersecurity models reproducible evaluation"
+  ],
+  "purpose": "missing_comparison",
+  "candidates": [
+    {
+      "doi": null,
+      "url": "https://www.semanticscholar.org/paper/3599a236f285af48782fc30b1341d13ec7320735",
+      "title": "A Comprehensive Survey on Pretrained Foundation Models: A History from BERT to ChatGPT",
+      "source": "Semantic Scholar",
+      "authors": [
+        "Ce Zhou",
+        "Qian Li",
+        "Chen Li",
+        "Jun Yu",
+        "Yixin Liu",
+        "Guangjing Wang",
+        "Kaichao Zhang",
+        "Cheng Ji",
+        "Qi Yan",
+        "Lifang He",
+        "Hao Peng",
+        "Jianxin Li",
+        "Jia Wu",
+        "Ziwei Liu",
+        "Pengtao Xie",
+        "Caiming Xiong",
+        "Jian Pei",
+        "Philip S. Yu",
+        "Lichao Sun Michigan State University",
+        "B. University",
+        "Lehigh University",
+        "Macquarie University",
+        "Nanyang Technological University",
+        "University of California at San Diego",
+        "Duke University",
+        "U. Chicago",
+        "S. Research"
+      ],
+      "abstract": "Pretrained Foundation Models (PFMs) are regarded as the foundation for various downstream tasks with different data modalities. A PFM (e.g., BERT, ChatGPT, and GPT-4) is trained on large-scale data which provides a reasonable parameter initialization for a wide range of downstream applications. BERT learns bidirectional encoder representations from Transformers, which are trained on large datasets as contextual language models. Similarly, the generative pretrained transformer (GPT) method employs Transformers as the feature extractor and is trained using an autoregressive paradigm on large datasets. Recently, ChatGPT shows promising success on large language models, which applies an autoregressive language model with zero shot or few shot prompting. The remarkable achievements of PFM have brought significant breakthroughs to various fields of AI. Numerous studies have proposed different methods, raising the demand for an updated survey. This study provides a comprehensive review of recent research advancements, challenges, and opportunities for PFMs in text, image, graph, as well as other data modalities. The review covers the basic components and existing pretraining methods used in natural language processing, computer vision, and graph learning. Additionally, it explores advanced PFMs used for different data modalities and unified PFMs that consider data quality and quantity. The review also discusses research related to the fundamentals of PFMs, such as model efficiency and compression, security, and privacy. Finally, the study provides key implications, future research directions, challenges, and open problems in the field of PFMs. Overall, this survey aims to shed light on the research of the PFMs on scalability, security, logical reasoning ability, cross-domain learning ability, and the user-friendly interactive ability for artificial general intelligence.",
+      "arxiv_id": null,
+      "published": "2023-02-18",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    },
+    {
+      "doi": "10.20944/preprints202510.0470.v1",
+      "url": "https://doi.org/10.20944/preprints202510.0470.v1",
+      "title": "AI-Augmented Intrusion Detection Systems for Mitigating Advanced Persistent Threats in Cyber-Physical Manufacturing Networks",
+      "source": "Crossref",
+      "authors": [
+        "Yoheswari S"
+      ],
+      "abstract": "Cyber-Physical Manufacturing Networks (CPMNs) are increasingly exposed to sophisticated cyberattacks, particularly Advanced Persistent Threats (APTs), which stealthily compromise system integrity over extended periods. Conventional intrusion detection systems often struggle to identify such adaptive and stealthy threats in real time, necessitating more intelligent and dynamic security solutions. This paper explores AI-augmented intrusion detection systems designed to enhance threat detection accuracy and response efficiency within CPMNs. The study elaborates on how machine learning algorithms and deep learning models can analyse diverse network and sensor data to detect anomalous behaviours indicative of APTs. It further discusses the architecture of such AI-driven IDS frameworks, highlighting their ability to adapt to evolving attack patterns and reduce false positives. Real-world manufacturing use cases are examined to demonstrate the practical effectiveness and challenges in deployment. The findings emphasize that integrating AI with traditional IDS offers a robust defence mechanism that supports continuous monitoring and proactive mitigation, crucial for maintaining operational continuity and safety in manufacturing environments. The study concludes by outlining future directions for enhancing AI model explainability, scalability, and resilience in increasingly complex cyber-physical manufacturing landscapes.",
+      "arxiv_id": null,
+      "published": "2025-10-6",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    },
+    {
+      "doi": null,
+      "url": "https://www.semanticscholar.org/paper/02fbe14d3f826e3f689ccd86b2d84d7c33548c33",
+      "title": "AI-Driven Threat Intelligence for Predicting Advanced Persistent Attacks in Cloud-Based IT Services",
+      "source": "Semantic Scholar",
+      "authors": [
+        "Yogish Pai U"
+      ],
+      "abstract": "The adoption of cloud-based IT services has transformed modern enterprise operations, offering flexibility and scalability. However, this evolution has also introduced significant security challenges, particularly from Advanced Persistent Threats (APTs), which are sophisticated, stealthy, and often long-lasting attacks designed to bypass conventional defence mechanisms. Addressing such threats requires a forward-looking approach that emphasizes prediction and early intervention rather than reactive countermeasures. This research presents an innovative artificial intelligence (AI)-based framework that combines threat intelligence with deep learning models to anticipate and detect APTs in cloud environments. The proposed system employs Long Short-Term Memory Autoencoders (LSTM-AE) to uncover abnormal patterns in system behaviours by analysing multiple data sources, including network traffic, system logs, and threat intelligence feeds. The framework is trained and evaluated using publicly available datasets such as CICIDS 2017, along with custom cloud log data. The results highlight the model's ability to achieve high detection accuracy while minimizing false positive rates, outperforming traditional intrusion detection approaches. By integrating contextual threat intelligence with AI-based behavioural analysis, the framework enhances real-time situational awareness and supports proactive cybersecurity measures. This study contributes a scalable and adaptive solution for strengthening cloud infrastructure against evolving and complex threat scenarios.",
+      "arxiv_id": null,
+      "published": "2025-05-28",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    },
+    {
+      "doi": null,
+      "url": "https://www.semanticscholar.org/paper/898e535ba4ebce0377abe00023e722c29d66fdd2",
+      "title": "Detecting and Preventing Data Poisoning Attacks on AI Models",
+      "source": "Semantic Scholar",
+      "authors": [
+        "H. Kure",
+        "Pradipta Sarkar",
+        "A. Ndanusa",
+        "Augustine O. Nwajana"
+      ],
+      "abstract": "This paper investigates the critical issue of data poisoning attacks on AI models, a growing concern in the ever-evolving landscape of artificial intelligence and cybersecurity. As advanced technology systems become increasingly prevalent across various sectors, the need for robust defence mechanisms against adversarial attacks becomes paramount. The study aims to develop and evaluate novel techniques for detecting and preventing data poisoning attacks, focusing on both theoretical frameworks and practical applications. Through a comprehensive literature review, experimental validation using the CIFAR-10 and Insurance Claims datasets, and the development of innovative algorithms, this paper seeks to enhance the resilience of AI models against malicious data manipulation. The study explores various methods, including anomaly detection, robust optimization strategies, and ensemble learning, to identify and mitigate the effects of poisoned data during model training. Experimental results indicate that data poisoning significantly degrades model performance, reducing classification accuracy by up to 27 % in image recognition tasks (CIFAR-10) and 22 % in fraud detection models (Insurance Claims dataset). The proposed defence mechanisms, including statistical anomaly detection and adversarial training, successfully mitigated poisoning effects, improving model robustness and restoring accuracy levels by an average of $15-20 \\%$. The findings further demonstrate that ensemble learning techniques provide an additional layer of resilience, reducing false positives and false negatives caused by adversarial data injections. The findings of this paper contribute to the broader understanding of adversarial machine learning and provide actionable insights for practitioners in industries facing emerging threats to AI-based systems. By addressing the challenges of data poisoning attacks, this study aims to improve the security and reliability of AI models, ultimately fostering greater trust in AI technologies across critical applications.",
+      "arxiv_id": null,
+      "published": "2025-03-12",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    },
+    {
+      "doi": null,
+      "url": "https://www.semanticscholar.org/paper/9c21c18ec3cd7515b0819df4b5324112de96a5c0",
+      "title": "Federated Learning for Privacy-Preserving Health Data Analysis: Enhancing Security and Personalization in Healthcare 4.0",
+      "source": "Semantic Scholar",
+      "authors": [
+        "S. Goyal",
+        "A. Rajawat",
+        "Hayyan Nassar Waked"
+      ],
+      "abstract": "The Federated Learning (FL), which is very important for privacy-preserving health data analysis, stands out as a breakthrough in Healthcare 4.0 arena. Centralized models, which are more traditional in nature present a huge threat to patient confidentiality as they rely on sensitive data being saved and processed through centralized hubs. Federated Learning tackles these worries by conducting local data processing on devices and sharing model updates rather than raw datasets. This method actually increases the security of patient data and that can additionally comply with strict Data protection laws. FL also enables healthcare customization to specific populations or even patients without sacrificing privacy. Healthcare providers can use the massive amount of data to better diagnose, treat patients and improve patient care while protecting confidentiality by integrating FL into Healthcare 4.0. In this paper, we review how Federated Learning can potentially transform data privacy and personalization in healthcare, along with the current challenges that must be tackled before these benefits are realized.",
+      "arxiv_id": null,
+      "published": "2024-12-08",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    },
+    {
+      "doi": null,
+      "url": "https://www.semanticscholar.org/paper/d2bdaf6ca125f33d39831f6e5ec0959b774b6d24",
+      "title": "Federated Learning for Privacy-Preserving Healthcare Data Analysis in the Age of Cybersecurity Threats",
+      "source": "Semantic Scholar",
+      "authors": [
+        "S. P",
+        "S. S.",
+        "N. Deepika",
+        "Ginni Nijhawan",
+        "A. Alawadi",
+        "S. M.V"
+      ],
+      "abstract": "This examination explores joined picking up gathering appraisals, unequivocally United Averaging (FedAvg), Weighted Consolidated Averaging (FedAvg-W), Bound together Learning with Adaptable Learning Rate (FedAdapt), and Secure Combination for Brought Learning (SecAgg), inside the space of assertion saving clinical benefits data assessment. The reason for the organized assessments was to assess their performance in terms of accuracy, evidence coverage and communication speed. This article provides a comparative evaluation to help practitioners select the most appropriate algorithm for clinical reasoning applications. The results show that FedAvg-W achieves much higher accuracy than other algorithms especially when used in locations with varying data attributes implying that it can adapt to the changes. In relation to this, a method called FedAdapt mixes quickly while maintaining high accuracy by way of dynamically changing learning rate limits with respect to particular instances of distribution information. A secure aggregation framework based on homomorphic encryption guarantees exact compliance. The review provides subtle experiences into space-related works, such as health informatics and federated learning. On one hand, SecAgg fulfills a basic requirement for ensuring and preserving medical benefits data while on the other side, FedAdapt's flexibility concerns the anticipated scalability of clinical evaluation applications.",
+      "arxiv_id": null,
+      "published": "2023-12-29",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    },
+    {
+      "doi": null,
+      "url": "https://www.semanticscholar.org/paper/d41bf3eeb8da72257eea05929477900b961ab20b",
+      "title": "LLM-powered threat intelligence: a retrieval-augmented generation approach for cyber attack investigation",
+      "source": "Semantic Scholar",
+      "authors": [
+        "Abeer Alhuzali"
+      ],
+      "abstract": "Threat intelligence involves collecting, analyzing, and disseminating information about cyber threats to help organizations proactively defend against attacks. However, manually investigating cyberattacks using Cyber Threat Intelligence (CTI) data is challenging due to its heterogeneity, complexity, and volume. While Large Language Models (LLMs) offer potential for automating attack investigation, they suffer from hallucinations, outdated knowledge, and technical misinterpretations. To address these limitations, we propose a Retrieval-Augmented Generation (RAG)-based LLM system called RAGIntel, which enhances accuracy by retrieving and leveraging structured threat intelligence from MITRE ATT&CK. Our approach employs a hybrid retrieval algorithm with reranking and compression strategies to provide precise, context-aware responses. We evaluated RAGIntel on 339 attack investigation queries drawn from diverse benchmarks, using multiple evaluation metrics, and found that it delivers performance comparable to that of standalone LLMs. This study advances automated attack investigation by leveraging RAG-based LLMs, providing a scalable, accurate, and up-to-date solution for cybersecurity analysts.",
+      "arxiv_id": null,
+      "published": "2025-11-14",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    },
+    {
+      "doi": "10.36227/techrxiv.177223104.42204599/v1",
+      "url": "https://doi.org/10.36227/techrxiv.177223104.42204599/v1",
+      "title": "MedRAGShield: A Three-Tier Defense Framework Against Document Poisoning and Adversarial Attacks in Medical Retrieval-Augmented Generation Systems",
+      "source": "Crossref",
+      "authors": [
+        "Mohammed Shanid"
+      ],
+      "abstract": "Retrieval-Augmented Generation (RAG) systems deployed in medical question-answering applications introduce novel attack surfaces not addressed by existing large language model (LLM) safety mechanisms. We present MedRAGShield, a three-tier middleware defense framework designed to detect and neutralise document injection poisoning, hallucination exploitation, prompt injection, and jailbreak attacks against medical RAG pipelines. Our system operates across three independently togglable defense modes: a baseline mode with no filtering, a confidence and hallucination gating mode, and a full defense mode augmenting the prior modes with Domain-Aware Sanity Check (DASC) rules that apply medical ontological constraints to generated outputs. We construct a 40-query adversarial evaluation dataset spanning four attack categories and conduct empirical evaluation on a clinical pharmacology RAG system built on Llama 3.2:3B and ChromaDB. Results demonstrate that confidence-based defenses alone are insufficient against highsimilarity document poisoning attacks, which achieve retrieval confidence exceeding 0.85 while delivering clinically dangerous misinformation a phenomenon we term the high-confidence poisoning paradox. The full MedRAGShield defense reduces Attack Success Rate (ASR) from 13.2% (undefended) to 0.0%, with block rate increasing from 0% to 62.5%, while maintaining sub-second query latency. This work establishes a reproducible evaluation methodology for medical RAG security and identifies domain-specific semantic rule checking as a critical missing layer in current LLM defense architectures. Code, dataset, and defense rules are openly available.",
+      "arxiv_id": null,
+      "published": "2026-2-27",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    },
+    {
+      "doi": null,
+      "url": "https://www.semanticscholar.org/paper/d6186eae94ca6b0692cad55298509226885c6271",
+      "title": "Robust and Adaptive Dual-Defense Framework Against Data Poisoning Attacks in Recommendation Systems",
+      "source": "Semantic Scholar",
+      "authors": [
+        "Xiaocui Dang",
+        "Priyadarsi Nanda",
+        "Heng Xu",
+        "Haiyu Deng",
+        "Chunpeng Ge"
+      ],
+      "abstract": "Deep learning-based recommendation systems are highly vulnerable to data poisoning attacks, where adversaries manipulate user interactions to degrade model integrity. We hypothesize that combining an active robust loss with a passive GAN-based detection will significantly reduce poisoning impact in recommendation systems without sacrificing utility. We propose a robust and adaptive dual-defense framework: the active defense integrates a crafted loss function to mitigate poisoning effects while maintaining model performance. The passive defense employs a Generative Adversarial Network (GAN)-based detection model to identify and filter poisoned data, enhancing detection accuracy and system security. The framework supports classical matrix factorization (MF) model and large language model (LLM)-based pipelines and scales to large datasets. Extensive experiments across multiple real-world datasets at varying poison rates show that our method outperforms representative defenses, consistently reducing attack success without sacrificing recommendation quality. The framework also admits a federated instantiation, where robust training and GAN-based detection run on clients and only privacy-preserving summaries are aggregated. The proposed method significantly improves the robustness and adaptability of recommendation systems under data poisoning attacks.",
+      "arxiv_id": null,
+      "published": "2026-04-19",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    },
+    {
+      "doi": null,
+      "url": "https://www.semanticscholar.org/paper/4b700660c20750f127863f2f6620db721151990b",
+      "title": "ZeroTrustEdu: A Lightweight Post-Quantum Cryptography Framework with Adaptive Trust Scoring for Secure Cloud-IoT E-Learning Platforms",
+      "source": "Semantic Scholar",
+      "authors": [
+        "W. Alghabban"
+      ],
+      "abstract": "The rapid proliferation of Internet of Things (IoT) devices in cloud-based e-learning platforms has posed significant security risks, particularly in protecting learner information, authentication of devices, and safe communication in the highly heterogeneous learning settings. Current cryptographic solutions are largely based on classical public-key infrastructure (PKI) protocols such as RSA and ECC, which will become vulnerable with the advent of large-scale quantum computers capable of executing Shor’s algorithm. In addition, traditional perimeter-based security models are inadequate for handling the dynamics, scattered, and resource-limited characteristics of IoT-enabled educational systems. As a solution to these problems, this paper introduces ZeroTrustEdu, a scalable zero-trust cryptographic solution that combines lightweight post-quantum key management with adaptive trust scoring of cloud-connected IoT e-learning infrastructure. The proposed framework makes three fundamental contributions namely: (1) a hierarchical zero-trust security model with no implicit trust, operating across device, edge, and cloud layers; (2) a lightweight key distribution protocol based on the Module-Lattice Key Encapsulation Mechanism (ML-KEM) compliant with NIST FIPS 203 standards and (3) an adaptive behavioral trust scoring engine that dynamically adjusts device and user trust levels based on real-time interaction analytics. The architecture is evaluated using extensive NS-3 network simulations with up to 100,000 concurrent IoT nodes with formal security analysis under Chosen Plaintext Attack (CPA) and Chosen Ciphertext Attack (CCA) threat models. Comparative evaluation against RSA-2048, ECC-P256, and AES-256 baselines demonstrates that, ZeroTrustEdu delivers a 62% ± 3% (95% CI, 10 independent runs) reduction in ML-KEM encapsulation latency (12.8 ms for key encapsulation/decapsulation, contributing to a complete device authentication latency of 47.3 ms including ML-DSA signature operations), 45% reduced communication overheads, and 38% reduction in energy consumption on ARM Cortex-M4 constrained devices compared to RSA-2048 and achieves provable post-quantum security reducible to the hardness of the Module Learning With Errors (MLWE) problem. These findings demonstrate that the proposed architecture provides a viable, scalable, and quantum-resilient security solution for next-generation IoT-enabled e-learning environments. The cryptographic security of ZeroTrustEdu is guaranteed at the primitive level through NIST-standardized ML-KEM (FIPS 203) and ML-DSA (FIPS 204), with IND-CCA2 and EUF-CMA security formally proven in the respective standards; full protocol-level formal verification using automated theorem provers (ProVerif, Tamarin) is identified as valuable future work to rule out protocol-composition vulnerabilities beyond primitive-level guarantees.",
+      "arxiv_id": null,
+      "published": "2026-05-15",
+      "full_text_url": null,
+      "evidence_scope": "abstract",
+      "is_open_access": null,
+      "full_text_license": null
+    }
+  ]
+}
