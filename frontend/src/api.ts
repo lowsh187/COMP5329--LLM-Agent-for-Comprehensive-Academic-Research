@@ -27,7 +27,7 @@ export async function runResearch(request: ResearchRequest, demoMode: boolean): 
       methodology: isBaseline ? null : demoResult.methodology,
       proposal: isBaseline ? demoResult.baseline?.proposal || demoResult.proposal : demoResult.proposal,
       evaluation:
-        isBaseline && demoResult.baseline?.evaluation
+        isBaseline && demoResult.evaluation && demoResult.baseline?.evaluation
           ? { ...demoResult.evaluation, ...demoResult.baseline.evaluation }
           : demoResult.evaluation,
       baseline: request.condition === "main_comparison" ? demoResult.baseline : undefined,
@@ -149,7 +149,7 @@ export async function runExperiment(request: ExperimentRequest, demoMode: boolea
             ? demoResult.baseline?.proposal || demoResult.proposal
             : demoResult.proposal,
         evaluation:
-          condition === "baseline_with_retrieval" && demoResult.baseline?.evaluation
+          condition === "baseline_with_retrieval" && demoResult.evaluation && demoResult.baseline?.evaluation
             ? { ...demoResult.evaluation, ...demoResult.baseline.evaluation }
             : demoResult.evaluation,
         baseline: undefined,
@@ -210,7 +210,7 @@ function buildDemoQuality(runs: ResearchResult[]): Array<Record<string, string |
   return metrics.map((metric) => {
     const row: Record<string, string | number | null> = { metric };
     for (const run of runs) {
-      row[run.condition || "unknown"] = run.evaluation[metric];
+      row[run.condition || "unknown"] = run.evaluation?.[metric] ?? null;
     }
     const baseline = row.baseline_with_retrieval;
     const multi = row.multi_stage_with_retrieval;
@@ -296,7 +296,7 @@ function adaptLegacyResearchResult(result: ResearchResult, requestedCondition: R
       hypothesis: null,
       methodology: null,
       proposal: result.baseline.proposal || result.proposal,
-      evaluation: result.baseline.evaluation
+      evaluation: result.evaluation && result.baseline.evaluation
         ? { ...result.evaluation, ...result.baseline.evaluation }
         : result.evaluation,
       baseline: undefined,

@@ -122,7 +122,7 @@ def build_episode_record(
         weakness_tags=weakness_tags,
         attention_focus=attention_focus,
         reward=reward,
-        weighted_total=result.evaluation.weighted_total,
+        weighted_total=result.evaluation.weighted_total if result.evaluation else None,
         latency_ms=metrics.latency_ms if metrics else None,
         total_tokens=metrics.total_tokens if metrics else None,
         fallback_reason=metrics.fallback_reason if metrics else None,

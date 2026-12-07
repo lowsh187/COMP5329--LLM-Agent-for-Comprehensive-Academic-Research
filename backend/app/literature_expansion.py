@@ -11,7 +11,7 @@ from app.embedding_store import input_hash, profile_for
 from app.job_execution import current_execution
 from app.literature_client import normalize_title, search_candidates
 from app.literature_clustering import cosine
-from app.expansion_ranking import VERSION, gap_rows, sufficient, index_text
+from app.expansion_ranking import INDEX_VERSION, VERSION, gap_rows, sufficient, index_text
 from app.model_options import model_entry
 from app.models import Paper
 from app.rag import deduplicate, relevance, retrieve_checkpointed, terms_for
@@ -72,7 +72,7 @@ async def expand(client, request, parent_snapshot, arguments):
             budget_available = await current_execution.get().step("expansion_budget", [POLICY], available)
             if not budget_available:
                 return {"snapshot": parent, "status": "budget_reserved", "added_ids": [],
-                        "diagnostics": {"reason": "embedding_budget_reserved_for_delivery"}}
+                        "diagnostics": {"reason": "embedding_budget_reserved_for_delivery", "stop_reason": "expansion_budget_reserved"}}
             query = parent["query"] or request.topic
             query_vectors = await client.embed_texts([query, *arguments.queries], stage="expansion_query_embedding")
             qvec, gap_vectors = query_vectors[0], query_vectors[1:]
@@ -80,12 +80,12 @@ async def expand(client, request, parent_snapshot, arguments):
                 rows = []
                 for subquery in arguments.queries:
                     rows.extend(await rag_store.corpus(subquery, terms_for(subquery), profile, qvec, MAX_CANDIDATES))
-                ranked = gap_rows(new_papers(rows, existing), query, arguments.queries, arguments.purpose)
+                ranked = gap_rows(new_papers(rows, existing), query, arguments.queries, arguments.purpose, evidence_gap=arguments.evidence_gap)
                 return [row["paper"].model_dump(mode="json") for row in ranked[:MAX_CANDIDATES]]
             candidates = [Paper.model_validate(p) for p in await current_execution.get().step(
                 "expansion_local_candidates", [POLICY, parent["snapshot_id"], arguments.queries, profile], local_plan)]
             async def local_quality():
-                rows = gap_rows(candidates, query, arguments.queries, arguments.purpose)
+                rows = gap_rows(candidates, query, arguments.queries, arguments.purpose, evidence_gap=arguments.evidence_gap)
                 # If a semantic threshold is configured, unindexed local candidates cannot establish sufficiency.
                 if threshold is not None:
                     known = await rag_store.cached_embeddings(profile, [input_hash(index_text(p,arguments.queries)) for p in candidates])
@@ -93,12 +93,12 @@ async def expand(client, request, parent_snapshot, arguments):
                              input_hash(index_text(row["paper"],arguments.queries)) in known and
                              cosine(qvec,known.get(input_hash(index_text(row["paper"],arguments.queries)),qvec)) >= threshold} for row in rows]
                 return {"sufficient":sufficient(rows,len(arguments.queries)),
-                        "qualified":sum(r["gap_eligible"] for r in rows),
-                        "covered_queries":sorted({q for row in rows if row["gap_eligible"] for q in row["matched_queries"]})}
+                        "qualified":sum(r["gap_eligible"] and bool(r["direct_queries"]) for r in rows),
+                        "covered_queries":sorted({q for row in rows if row["gap_eligible"] for q in row["direct_queries"]})}
             local = await current_execution.get().step("expansion_local_quality",[POLICY,arguments.model_dump(),threshold],local_quality)
             diagnostics = {"local_matches": len(candidates), "local_quality": local, "external_queried": False, "queries": [],
                            "max_candidates": MAX_CANDIDATES, "max_new_pdfs": 2,
-                           "max_source_requests": 4 * len(arguments.queries), "index_policy": VERSION}
+                           "max_source_requests": 4 * len(arguments.queries), "index_policy": INDEX_VERSION}
             if not local["sufficient"]:
                 diagnostics["external_queried"] = True
                 for subquery in arguments.queries:
@@ -109,7 +109,8 @@ async def expand(client, request, parent_snapshot, arguments):
                     found = await current_execution.get().step("expansion_source_candidates", [POLICY, subquery, 3], fetch)
                     diagnostics["queries"].append({"query": subquery, **found["sources"]})
                     candidates.extend(Paper.model_validate(p) for p in found["papers"])
-            ranked = gap_rows(new_papers(candidates,existing),query,arguments.queries,arguments.purpose)[:MAX_CANDIDATES]
+            ranked = gap_rows(new_papers(candidates,existing),query,arguments.queries,arguments.purpose,
+                              evidence_gap=arguments.evidence_gap)[:MAX_CANDIDATES]
             candidates = [row["paper"] for row in ranked]
             diagnostics["source_requests"] = sum(status.get("requests", 0) for query_info in diagnostics["queries"]
                                                  for status in query_info.get("sources", {}).values())
@@ -131,19 +132,21 @@ async def expand(client, request, parent_snapshot, arguments):
                 return chosen
             bounded = [Paper.model_validate(p) for p in await current_execution.get().step(
                 "expansion_index_plan",[POLICY,[p.model_dump(mode="json") for p in candidates]],index_plan)]
+            diagnostics["index_budget_limited"] = len(bounded) < sum(row["gap_eligible"] for row in ranked)
             ranking = []
             if bounded:
                 texts = [index_text(p,arguments.queries) for p in bounded]
                 vectors = await client.embed_texts(texts,stage="expansion_candidate_embedding")
                 versions = await rag_store.ingest(bounded)
                 await rag_store.link_vectors(versions,profile,[input_hash(t) for t in texts])
-                by_title = {r["paper"].title:r for r in ranked}
+                by_title = {normalize_title(r["paper"].title):r for r in ranked}
                 for paper,version,vector in zip(bounded,versions,vectors,strict=True):
-                    fit = by_title[paper.title]
+                    fit = by_title[normalize_title(paper.title)]
                     topic_cos = cosine(qvec,vector)
                     gap_cos = max(cosine(q,vector) for q in gap_vectors)
                     ranking.append({"paper":paper.model_dump(mode="json"),"version":str(version),"cosine":topic_cos,
                                     "gap_cosine":gap_cos,"query_coverage":fit["query_coverage"],"matched_queries":fit["matched_queries"],
+                                    "direct_queries":fit["direct_queries"], "coverage_decisions":fit["coverage_decisions"],
                                     "ranking_score":.35*topic_cos+.5*gap_cos+.15*min(1,fit["gap_score"]),
                                     "eligible":threshold is None or topic_cos>=threshold})
             ranking.sort(key=lambda row:(-row["ranking_score"],row["version"]))
@@ -151,9 +154,23 @@ async def expand(client, request, parent_snapshot, arguments):
             selected,covered=[],set()
             remaining_rows=[row for row in ranking if row["eligible"]]
             while remaining_rows and len(selected)<MAX_SELECTED:
-                row=max(remaining_rows,key=lambda item:(len(set(item["matched_queries"])-covered),item["ranking_score"],item["version"]))
-                selected.append(row); covered.update(row["matched_queries"]); remaining_rows.remove(row)
-            diagnostics["quality"]="gap_matched" if len(selected)>=2 and len(covered)==len(arguments.queries) else "limited"
+                row=max(remaining_rows,key=lambda item:(len(set(item["direct_queries"])-covered),bool(item["direct_queries"]),
+                                                       item["ranking_score"],item["version"]))
+                selected.append(row); covered.update(row["direct_queries"]); remaining_rows.remove(row)
+            direct_count = sum(bool(row["direct_queries"]) for row in selected)
+            confirmed = direct_count >= 2 and len(covered) == len(arguments.queries)
+            failures = {"cooldown", "rate_limited", "unavailable", "timeout", "failed"}
+            diagnostics["source_failures"] = [
+                {"query": query_info["query"], "source": source, "status": status.get("status")}
+                for query_info in diagnostics["queries"] for source, status in query_info.get("sources", {}).items()
+                if status.get("status") in failures
+            ]
+            diagnostics["quality"] = "gap_matched" if confirmed else "limited"
+            diagnostics["direct_candidate_count"] = direct_count
+            diagnostics["stop_reason"] = (
+                "coverage_confirmed" if confirmed else "expansion_index_budget" if diagnostics["index_budget_limited"]
+                else "expansion_source_failure" if diagnostics["source_failures"] else "expansion_coverage_incomplete"
+            )
             diagnostics["covered_queries"]=sorted(covered)
             diagnostics["unresolved_queries"]=[q for i,q in enumerate(arguments.queries) if i not in covered]
             metadata = deepcopy(parent["metadata"])
@@ -161,7 +178,7 @@ async def expand(client, request, parent_snapshot, arguments):
             details = {"policy": POLICY, "parent_snapshot_id": parent["snapshot_id"], "pool_id": str(pool["id"]),
                        "evidence_gap": arguments.evidence_gap, "purpose": arguments.purpose, "queries": arguments.queries,
                        "sources": diagnostics, "candidate_count": len(candidates), "added_ids": added_ids, "cosine_threshold":threshold,
-                       "threshold_scope":"gap-coverage-index-v2",
+                       "threshold_scope":INDEX_VERSION,
                        "ranking": [{k: v for k, v in row.items() if k != "paper"} for row in ranking],
                        "rejected": [{"title": p.title, "reason": "topic_mismatch" if not relevance(p,query)[0] else "gap_mismatch" if not next(row for row in ranked if row["paper"] == p)["gap_eligible"] else "index_budget_limit"}
                                     for p in candidates if p not in bounded]}

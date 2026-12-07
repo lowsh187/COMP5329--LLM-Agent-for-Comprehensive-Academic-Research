@@ -1,5 +1,6 @@
 import json
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 import httpx
@@ -7,6 +8,7 @@ from openai import AsyncOpenAI
 
 from app.job_execution import JobAborted
 from app.llm_client import normalize_stage_object
+from app.model_options import settings
 from app.review_experiment import model_session
 
 
@@ -29,6 +31,7 @@ class ResponseFormatTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(normalize_stage_object(scores[:1], "independent_final_review"), (scores[:1], None))
 
     async def test_array_syntax_empty_and_truncated_responses_are_classified_without_retry(self):
+        route_settings = replace(settings, llm_api_key="test-only", llm_base_url="https://example.invalid/v1")
         for content, finish, code, root in (
             ('[{"note":"private-source-text"}]', "stop", "expected_top_level_json_object", "list"),
             ('{"note":', "stop", "invalid_json_syntax", None),
@@ -51,7 +54,11 @@ class ResponseFormatTest(unittest.IsolatedAsyncioTestCase):
             def sdk(**kwargs):
                 return AsyncOpenAI(**kwargs, http_client=httpx.AsyncClient(transport=httpx.MockTransport(provider)))
 
-            with patch("app.llm_client.AsyncOpenAI", side_effect=sdk):
+            with (
+                patch.dict("os.environ", {"MODEL_CATALOG_FILE": "", "RESEARCH_CHAT_MODELS": ""}),
+                patch("app.model_options.settings", route_settings),
+                patch("app.llm_client.AsyncOpenAI", side_effect=sdk),
+            ):
                 async with model_session(model="qwen4-max") as (client, execution):
                     with self.assertRaisesRegex(JobAborted, "model_response_format_invalid"):
                         await client.complete_json("system", "prompt", stage="evidence_notes")
@@ -64,7 +71,11 @@ class ResponseFormatTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(requests), 1)
 
     async def test_session_preserves_safe_call_diagnostics_on_failure(self):
-        with self.assertRaises(JobAborted) as caught:
+        with (
+            patch.dict("os.environ", {"MODEL_CATALOG_FILE": ""}),
+            patch("app.model_options.settings", replace(settings, llm_api_key=None)),
+            self.assertRaises(JobAborted) as caught,
+        ):
             async with model_session(model="qwen4-max") as (client, _):
                 from app.models import LLMCallMetrics
                 client.calls.append(LLMCallMetrics(stage="evidence_notes", operation="completion", model="qwen4-max",

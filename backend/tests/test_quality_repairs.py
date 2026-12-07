@@ -39,6 +39,28 @@ class QualityRegressionTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('\ufffd',text)
         self.assertEqual(p.abstract,original)
 
+    def test_keyword_overlap_does_not_close_an_opposite_direction_gap(self):
+        query = "generation of calibrated feedback for programming"
+        wrong = [Paper(
+            title=f"Detection and prevention of flawed programming feedback {index}",
+            abstract="We discuss generation of calibrated feedback for programming while screening existing feedback.",
+            authors=[], url=f"https://example.invalid/screen/{index}",
+        ) for index in range(2)]
+        rows = gap_rows(wrong, "calibrated programming feedback", [query], "missing_recent_work")
+        self.assertTrue(all(row["gap_eligible"] and row["matched_queries"] == [0] for row in rows))
+        self.assertTrue(all(row["coverage_decisions"] == ["direction_mismatch"] for row in rows))
+        self.assertFalse(sufficient(rows, 1))
+        ambiguous = wrong[0].model_copy(update={"title": "Detection of generated programming feedback"})
+        row = gap_rows([ambiguous], "calibrated programming feedback", [query], "missing_recent_work")[0]
+        self.assertEqual(row["coverage_decisions"], ["direction_ambiguous"])
+        direct = [Paper(
+            title=f"Generation of calibrated feedback for programming {index}",
+            abstract="We generate calibrated feedback for programming assignments.",
+            authors=[], url=f"https://example.invalid/generate/{index}",
+        ) for index in range(2)]
+        self.assertFalse(sufficient(gap_rows([*wrong, direct[0]], "calibrated programming feedback", [query], "missing_recent_work"), 1))
+        self.assertTrue(sufficient(gap_rows(direct, "calibrated programming feedback", [query], "missing_recent_work"), 1))
+
     async def test_revision_updates_fields_manifest_and_evaluation_without_an_extra_call(self):
         from app.pipeline import run_evaluation
         progress=[];job=uuid4()
@@ -62,7 +84,7 @@ class QualityRegressionTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(evaluation.call_args.args[3]['methodology'],result.methodology)
                 self.assertEqual(result.agent_execution['evaluation_assessment']['independence'],'same_model')
                 self.assertEqual(execution.position,len(progress))
-                self.assertEqual(len(client.sent),0 if attempt else 9)
+                self.assertEqual(len(client.sent),0 if attempt else 10)
             finally:current_execution.reset(token)
 
     def test_completion_keeps_evidence_limits_and_catches_invalid_statistics_and_ids(self):
@@ -92,7 +114,61 @@ class QualityRegressionTest(unittest.IsolatedAsyncioTestCase):
         result=await tools.call(ToolAction(tool='read_papers',arguments={'ids':['P1','P2','P3']},reason='Read evidence',return_bytes=1024))
         self.assertTrue(result['truncated'])
         self.assertFalse(result['continuation']['complete'])
-        self.assertEqual(result['continuation']['arguments']['ids'],result['omitted_ids'])
+        self.assertEqual(result['omitted_ids'], ['P1', 'P2', 'P3'])
+        continuation = result['continuation']
+        self.assertEqual(continuation['return_bytes'], 16000)
+        page = await tools.call(ToolAction(tool=continuation['tool'], arguments=continuation['arguments'],
+                                          reason='Continue the requested read', return_bytes=continuation['return_bytes']))
+        self.assertEqual([item['id'] for item in page['items']], ['P1'])
+        self.assertEqual(page['omitted_ids'], ['P2', 'P3'])
+
+    async def test_oversized_utf8_read_preserves_unread_status_and_cursor_scope(self):
+        from app.research_tools import ToolAction
+
+        papers = [{"title": "Calibration", "abstract": text, "url": "https://example.invalid/paper"}
+                  for text in ("校准🧪" * 3000, "校准🧪" * 130)]
+        tools = ResearchTools(JobExecution(uuid4(), [], AsyncMock()), {"snapshot_id": "utf8", "papers": papers}, [])
+        command = ToolAction(tool="read_papers", arguments={"ids": ["P1", "P2"]}, reason="Read both abstracts", return_bytes=1024)
+        initial = await tools.call(command)
+        cursor = initial["continuation"]["arguments"]
+        with self.assertRaisesRegex(ValueError, "Continuation"):
+            await tools.call(ToolAction(tool="search_library", arguments=cursor, reason="Use a cursor with the wrong tool"))
+        original_pool = tools.pool_version
+        tools.pool_version = "different-snapshot"
+        with self.assertRaisesRegex(ValueError, "Continuation"):
+            await tools.call(command.model_copy(update={"arguments": cursor}))
+        tools.pool_version = original_pool
+
+        resumed = await tools.call(command.model_copy(update={"arguments": cursor, "return_bytes": 16000}))
+        self.assertEqual(resumed["oversized_ids"], ["P1"])
+        self.assertEqual(resumed["omitted_ids"], ["P1", "P2"])
+        follow = command.model_copy(update={"arguments": resumed["continuation"]["arguments"], "return_bytes": 16000})
+        last = await tools.call(follow)
+        self.assertEqual(last["items"][0]["abstract"], papers[1]["abstract"])
+        self.assertEqual(last["omitted_ids"], ["P1"])
+        self.assertFalse(last["continuation"]["complete"])
+        self.assertNotIn("arguments", last["continuation"])
+        self.assertLessEqual(len(json.dumps(initial, ensure_ascii=False).encode()), 1024)
+        self.assertLessEqual(len(json.dumps(last, ensure_ascii=False).encode()), 16000)
+        self.assertEqual((await tools.call(follow))["status"], "repeated_action")
+
+    async def test_search_cursor_resumes_the_original_query_and_limit(self):
+        from app.research_tools import ToolAction
+
+        papers = [{"title": f"Calibration {index}", "abstract": "分析" * 160, "url": "https://example.invalid/paper"}
+                  for index in range(4)]
+        tools = ResearchTools(JobExecution(uuid4(), [], AsyncMock()), {"snapshot_id": "search", "papers": papers}, [])
+        command = ToolAction(tool="search_library", arguments={"query": "calibration", "limit": 3},
+                             reason="Locate relevant sources", return_bytes=1024)
+        first = await tools.call(command)
+        cursor = first["continuation"]
+        self.assertTrue(first["truncated"])
+        self.assertEqual(cursor["tool"], "search_library")
+        following = await tools.call(command.model_copy(update={
+            "arguments": cursor["arguments"], "return_bytes": 16000,
+        }))
+        self.assertEqual([row["id"] for row in first["items"] + following["items"]], ["P1", "P2", "P3"])
+        self.assertTrue(following["continuation"]["complete"])
 
     async def test_pdf_budget_skips_missing_links_and_keeps_fifth_paper_number(self):
         papers=[Paper(title=f'Calibration study {i}',abstract='Quantum calibration controls.',authors=[],url=f'https://example.invalid/{i}') for i in range(4)]

@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import unittest
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -9,7 +10,7 @@ import httpx
 from openai import AsyncOpenAI
 
 from app.llm_client import LLMClient
-from app.model_options import public_options, resolve_options
+from app.model_options import public_options, resolve_options, settings
 from app.models import BatchExperimentRequest, ResearchRequest
 from app.query_translation import QueryTranslationError, english_query
 from app.pipeline import run_research_pipeline
@@ -67,28 +68,28 @@ class ModelOptionsTest(unittest.IsolatedAsyncioTestCase):
                 "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
             })
 
-        a = LLMClient("chat-a", embedding_model="embed-a", reviewer_model="chat-b", temperature=0.7, output_language="Chinese")
-        b = LLMClient("chat-b", temperature=0.1)
-        for client in (a, b):
-            if client.client:
-                await client.client.close()
-            client.client = AsyncOpenAI(
-                api_key="test-only", base_url="https://example.invalid/v1",
-                http_client=httpx.AsyncClient(transport=httpx.MockTransport(provider)),
-            )
-        try:
-            with patch.dict("os.environ", {"RESEARCH_CHAT_MODELS": MODELS}):
-                await asyncio.gather(a.complete_json("system", "a"), b.complete_json("system", "b"))
-                await a.complete_json("system", "review", reviewer=True)
-                await a.embed_texts(["text"])
-            self.assertCountEqual([(item["model"], item["temperature"]) for item in requests[:2]], [("chat-a", 0.7), ("chat-b", 0.1)])
-            self.assertEqual((requests[2]["model"], requests[2]["temperature"]), ("chat-b", 0.3))
-            self.assertEqual(requests[3]["model"], "embed-a")
-            self.assertIn("Chinese", next(item for item in requests[:2] if item["model"] == "chat-a")["messages"][0]["content"])
-            self.assertNotIn("Chinese", requests[2]["messages"][0]["content"])
-        finally:
-            await a.client.close()
-            await b.client.close()
+        def sdk(**kwargs):
+            transport = httpx.MockTransport(provider)
+            return AsyncOpenAI(**kwargs, http_client=httpx.AsyncClient(transport=transport))
+
+        route_settings = replace(settings, llm_api_key="test-only", llm_base_url="https://example.invalid/v1")
+        with (
+            patch.dict(os.environ, {"RESEARCH_CHAT_MODELS": MODELS}),
+            patch("app.model_options.settings", route_settings),
+            patch("app.llm_client.AsyncOpenAI", side_effect=sdk),
+        ):
+            a = LLMClient("chat-a", embedding_model="embed-a", reviewer_model="chat-b", temperature=0.7, output_language="Chinese")
+            b = LLMClient("chat-b", temperature=0.1)
+            self.addAsyncCleanup(a.close)
+            self.addAsyncCleanup(b.close)
+            await asyncio.gather(a.complete_json("system", "a"), b.complete_json("system", "b"))
+            await a.complete_json("system", "review", reviewer=True)
+            await a.embed_texts(["text"])
+        self.assertCountEqual([(item["model"], item["temperature"]) for item in requests[:2]], [("chat-a", 0.7), ("chat-b", 0.1)])
+        self.assertEqual((requests[2]["model"], requests[2]["temperature"]), ("chat-b", 0.3))
+        self.assertEqual(requests[3]["model"], "embed-a")
+        self.assertIn("Chinese", next(item for item in requests[:2] if item["model"] == "chat-a")["messages"][0]["content"])
+        self.assertNotIn("Chinese", requests[2]["messages"][0]["content"])
 
     async def test_chinese_query_translates_but_original_input_remains(self):
         client = AsyncMock()

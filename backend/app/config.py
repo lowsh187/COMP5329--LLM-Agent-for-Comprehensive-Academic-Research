@@ -29,6 +29,7 @@ class Settings:
     visual_model: str | None = env_value('RESEARCH_VISUAL_MODEL')
     fulltext_enabled: bool = os.getenv("RESEARCH_FULLTEXT_ENABLED", "true").lower() == "true"
     fulltext_dir: str = os.getenv("RESEARCH_FULLTEXT_DIR", "fulltext_files")
+    delivery_quality_v4: bool = os.getenv("RESEARCH_DELIVERY_QUALITY_V4", "true").lower() == "true"
     rag_enabled: bool = os.getenv("RESEARCH_RAG_ENABLED", "true").lower() == "true"
     rag_candidates: int = int(os.getenv("RESEARCH_RAG_CANDIDATES", "100"))
     rag_per_source: int = int(os.getenv("RESEARCH_RAG_PER_SOURCE", "20"))

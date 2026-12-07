@@ -34,7 +34,7 @@ def config_version() -> str:
         settings.job_token_budget, settings.job_call_budget, settings.job_output_tokens, settings.token_limits_enabled,
         settings.job_timeout_seconds, settings.llm_timeout_seconds,
         settings.rag_enabled, settings.rag_candidates, settings.rag_per_source, settings.rag_revision,
-        settings.fulltext_enabled,
+        settings.fulltext_enabled, settings.delivery_quality_v4,
         settings.fulltext_ocr,settings.fulltext_context_chars,settings.fulltext_reranker_path,
         settings.fulltext_reranker_revision,
         os.getenv("RESEARCH_CHAT_MODELS"), os.getenv("RESEARCH_EMBEDDING_MODELS"),
@@ -60,6 +60,7 @@ class JobExecution:
         self.strict_model_responses = strict_model_responses
         self.compact_outputs = compact_outputs
         self.agent_budget = False
+        self.delivery_quality_v4 = settings.delivery_quality_v4
         self.budget_root = self
         # Explicit experiment/probe budgets remain authoritative; queued research follows the runtime switch.
         self.enforce_token_limits = (settings.token_limits_enabled if token_budget is None else True) if enforce_token_limits is None else enforce_token_limits

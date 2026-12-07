@@ -90,6 +90,11 @@ class EvidenceTest(unittest.IsolatedAsyncioTestCase):
             result = await run_research_pipeline(ResearchRequest(topic=topic, pipeline_mode="judgement_light"))
         self.assertEqual(retrieve.await_count, 2)
         self.assertEqual(result.claim_evidence[0].paper_id, "P3")
+        self.assertEqual(result.claim_ledger.retrieval_snapshot_id, "saved")
+        entry = result.claim_ledger.entries[0]
+        self.assertEqual((entry.verdict, entry.source.paper_id, entry.source.excerpt), ("supported", "P3", claim))
+        self.assertEqual(result.proposal[entry.proposal_start:entry.proposal_end], claim)
+        self.assertNotIn("verdict", result.model_dump(mode="json")["claim_evidence"][0])
         self.assertEqual(result.papers, [*originals, addition])
         self.assertTrue(result.embedding_analysis["retrieval_followup"]["resolved"])
         self.assertEqual(snapshot.call_args.args[2], result.papers)
@@ -168,6 +173,7 @@ class PostgresTest(unittest.TestCase):
         settings = replace(
             job_store.settings, database_url=os.environ["RESEARCH_TEST_DATABASE_URL"],
             research_proxy_token="test-proxy-token", llm_api_key="test-only",
+            llm_base_url="https://model.invalid/v1",
             jobs_per_user=2, jobs_per_minute=4, job_max_attempts=3,
         )
         owner = f"tester-{uuid4()}"
@@ -195,14 +201,19 @@ class PostgresTest(unittest.TestCase):
 
         def sdk(**kwargs):
             return AsyncOpenAI(
-                api_key="test-only", base_url="https://model.invalid/v1",
-                http_client=httpx.AsyncClient(transport=httpx.MockTransport(provider)), max_retries=0,
+                **kwargs, http_client=httpx.AsyncClient(transport=httpx.MockTransport(provider)),
             )
 
         with (
+            patch.dict(os.environ, {
+                "MODEL_CATALOG_FILE": "", "RESEARCH_CHAT_MODELS": "", "RESEARCH_EMBEDDING_MODELS": "",
+                "RESEARCH_DEFAULT_GENERATION_MODEL": "", "RESEARCH_DEFAULT_REVIEWER_MODEL": "",
+                "RESEARCH_DEFAULT_EMBEDDING_MODEL": "",
+            }),
             patch.object(job_store, "settings", settings),
             patch.object(api, "settings", settings),
             patch.object(worker, "settings", settings),
+            patch("app.model_options.settings", settings),
             patch("app.llm_client.settings", settings),
             patch("app.llm_client.AsyncOpenAI", side_effect=sdk),
         ):

@@ -87,12 +87,21 @@ class ExpansionTest(unittest.IsolatedAsyncioTestCase):
         weak = [NEW[i].model_copy(update={"title": f"Quantum calibration background {i}", "abstract": "Quantum calibration background discussion."}) for i in range(4)]
         await self.run_scenario(local=weak)
 
-    async def run_scenario(self, local):
+    async def test_source_failure_does_not_mark_one_matching_candidate_as_covered(self):
+        await self.run_scenario(local=[], source_failure=True)
+
+    async def run_scenario(self, local, *, source_failure=False):
         request = ResearchRequest(topic="Quantum calibration", execution_mode="autonomous", fulltext_mode="auto")
         saved = {}
         published = []
-        remote = AsyncMock(return_value=[*NEW, Paper.model_validate(PARENT["papers"][0]),
-            Paper(title="Game dialogue NPCs", abstract="Dialogue generation in games.", authors=[], url="https://example.invalid/bad")])
+        async def fetch_external(_query, _limit, *, diagnostics, source_timeout_seconds):
+            if source_failure:
+                diagnostics["sources"] = {"Crossref": {"status": "unavailable"}, "arXiv": {"status": "returned"}}
+                return NEW[:1]
+            return [*NEW, Paper.model_validate(PARENT["papers"][0]),
+                    Paper(title="Game dialogue NPCs", abstract="Dialogue generation in games.", authors=[], url="https://example.invalid/bad")]
+
+        remote = AsyncMock(side_effect=fetch_external)
         async def fetch_parent(owner, snapshot_id):
             self.assertEqual(owner, "alice")
             return copy.deepcopy(saved.get(snapshot_id, PARENT))
@@ -134,6 +143,10 @@ class ExpansionTest(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(child["metadata"]["external_expansion"]["parent_snapshot_id"], "parent")
                     self.assertLessEqual(len(result["added_ids"]), 5)
                     self.assertEqual(result["added_ids"][0], "P2")
+                    coverage = result["diagnostics"]["sources"]
+                    self.assertEqual(coverage["stop_reason"],
+                                     "expansion_source_failure" if source_failure else "coverage_confirmed")
+                    self.assertEqual(coverage["quality"], "limited" if source_failure else "gap_matched")
                     self.assertEqual(len(child["papers"]), len(result["added_ids"])+1)
                     self.assertFalse(any("NPCs" in p["title"] for p in child["papers"]))
                     if attempt:

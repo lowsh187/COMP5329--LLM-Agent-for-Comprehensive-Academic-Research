@@ -181,6 +181,42 @@ class ClaimEvidence(BaseModel):
     human_verified: bool = False
 
 
+ClaimType = Literal["literature_fact", "inference", "hypothesis", "proposed_design"]
+ClaimVerdict = Literal["supported", "contradicted", "insufficient", "not_applicable"]
+ClaimAuditStatus = Literal["completed", "unavailable"]
+
+
+class ClaimSourceLocation(BaseModel):
+    paper_id: str
+    paper_version_id: str
+    scope: Literal["abstract", "fulltext"]
+    excerpt: str
+    start: int | None = None
+    end: int | None = None
+    chunk_id: str | None = None
+    page: int | None = None
+    page_end: int | None = None
+    source_spans: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ClaimLedgerEntry(BaseModel):
+    claim: str
+    claim_type: ClaimType
+    verdict: ClaimVerdict
+    proposal_start: int
+    proposal_end: int
+    source: ClaimSourceLocation | None = None
+
+
+class ClaimLedger(BaseModel):
+    version: Literal["claim-ledger-v1"] = "claim-ledger-v1"
+    audit_status: ClaimAuditStatus
+    review_method: Literal["model_with_source_validation"] = "model_with_source_validation"
+    proposal_sha256: str
+    retrieval_snapshot_id: str | None = None
+    entries: list[ClaimLedgerEntry] = Field(default_factory=list)
+
+
 class LLMCallMetrics(BaseModel):
     provider: str | None = None
     requested_model: str | None = None
@@ -219,7 +255,11 @@ class RunMetrics(BaseModel):
     llm_calls: list[LLMCallMetrics] = Field(default_factory=list)
 
 
+DeliveryStatus = Literal["ready", "limited", "needs_revision"]
+
+
 class ResearchResult(BaseModel):
+    delivery_status: DeliveryStatus | None = None
     agent_execution: dict[str, Any] | None = None
     execution_config: dict[str, Any] | None = None
     run_id: str | None = None
@@ -233,7 +273,8 @@ class ResearchResult(BaseModel):
     literature_themes: list[LiteratureTheme] = Field(default_factory=list)
     evidence_notes: list[EvidenceNote] = Field(default_factory=list)
     claim_evidence: list[ClaimEvidence] = Field(default_factory=list)
-    claim_audit_status: Literal["completed", "unavailable"] | None = None
+    claim_audit_status: ClaimAuditStatus | None = None
+    claim_ledger: ClaimLedger | None = None
     summary: str | None = None
     literature_tension_graph: str | None = None
     scholarly_positioning: str | None = None
@@ -261,11 +302,29 @@ class ResearchResult(BaseModel):
     proposal: str
     draft_proposal: str | None = None
     proposal_critique: dict[str, Any] | None = None
-    evaluation: Evaluation
+    evaluation: Evaluation | None
     baseline: BaselineResult | None = None
     group_selection: dict[str, Any] | None = None
     embedding_analysis: dict[str, Any] | None = None
     metrics: RunMetrics | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def read_legacy_delivery_status(cls, value: Any) -> Any:
+        if not isinstance(value, dict) or "delivery_status" in value:
+            return value
+        execution = value.get("agent_execution")
+        if not isinstance(execution, dict):
+            return value
+        quality = execution.get("report_quality")
+        status = execution.get("delivery_status")
+        if status not in ("ready", "limited", "needs_revision") and isinstance(quality, dict):
+            status = quality.get("status")
+        if status in ("ready", "limited", "needs_revision"):
+            return {**value, "delivery_status": status}
+        if execution.get("completion_status") == "partial":
+            return {**value, "delivery_status": "needs_revision"}
+        return value
 
 
 class ExperimentRequest(BaseModel):

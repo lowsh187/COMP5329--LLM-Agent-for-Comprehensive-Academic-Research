@@ -13,6 +13,7 @@ import httpx
 from app import fulltext, fulltext_store, job_store, rag_store
 from app.models import Paper
 from app.pipeline import audit_claims
+from app.claim_ledger import build_claim_ledger
 
 
 def paper():
@@ -98,6 +99,9 @@ class FulltextTest(unittest.IsolatedAsyncioTestCase):
         result = await audit_claims(llm,claim,"context",[paper()],fulltext_chunks=[chunk])
         self.assertEqual(result[0].evidence_scope,"fulltext")
         self.assertEqual(result[0].source_start,106)
+        location = build_claim_ledger(claim, [paper()], result, "completed", "frozen").entries[0].source
+        self.assertEqual((location.scope, location.chunk_id, location.page), ("fulltext", chunk["id"], 4))
+        self.assertEqual((location.start, location.end), (106, 121))
         for changed in ({"chunk_id":str(uuid4())},{"paper_id":"P2"},{"excerpt":"invented evidence"}):
             llm.complete_json.return_value = {"claims":[{**row,**changed}]}
             self.assertEqual((await audit_claims(llm,claim,"context",[paper()],fulltext_chunks=[chunk]))[0].status,"needs_verification")
@@ -166,6 +170,31 @@ class FulltextDatabaseTest(unittest.IsolatedAsyncioTestCase):
                 await store_run(connection,job_id,result,job_id=job_id)
                 saved = await (await connection.execute("SELECT chunk_id FROM fulltext_claim_links WHERE run_id=%s",(job_id,))).fetchone()
                 self.assertEqual(str(saved["chunk_id"]),chunk["id"])
+
+            autonomous_metadata = {"fulltext": {"documents": [{"paper_id": "P1", "document_id": first["id"]}]}}
+            autonomous_snapshot = {**payload, "snapshot_id": f"rag-{uuid4()}", "metadata": autonomous_metadata}
+            await rag_store.publish(owner, key, pool["id"], "autonomous-rank", autonomous_snapshot, [publication])
+            autonomous_job_id = uuid4()
+            autonomous_result = result.model_copy(update={
+                "retrieval_snapshot_id": autonomous_snapshot["snapshot_id"],
+                "agent_execution": {"report_quality": {"read_body_ids": [chunk["id"]]}},
+                "embedding_analysis": {"retrieval_database": autonomous_metadata},
+            })
+            async with job_store.transaction() as connection:
+                await connection.execute(
+                    "INSERT INTO jobs(id,owner,idempotency_key,request,config_version,status) VALUES (%s,%s,%s,%s,'test','succeeded')",
+                    (autonomous_job_id,owner,str(autonomous_job_id),Jsonb({})),
+                )
+                await store_run(connection, autonomous_job_id, autonomous_result, job_id=autonomous_job_id)
+                saved = await (await connection.execute(
+                    "SELECT chunk_id FROM fulltext_claim_links WHERE run_id=%s", (autonomous_job_id,),
+                )).fetchone()
+                self.assertEqual(str(saved["chunk_id"]), chunk["id"])
+            with self.assertRaisesRegex(ValueError, "outside the frozen evidence"):
+                async with job_store.transaction() as connection:
+                    unread = autonomous_result.model_copy(update={"agent_execution": {"report_quality": {"read_body_ids": []}}})
+                    await store_run(connection, autonomous_job_id, unread, job_id=autonomous_job_id)
+
             with self.assertRaisesRegex(ValueError,"offsets"):
                 async with job_store.transaction() as connection:
                     result.claim_evidence[0].source_end += 1

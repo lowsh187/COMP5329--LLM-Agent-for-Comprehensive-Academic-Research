@@ -101,7 +101,10 @@ export type RunMetrics = {
   fallback_reason?: string | null;
 };
 
+export type DeliveryStatus = "ready" | "limited" | "needs_revision";
+
 export type ResearchResult = {
+  delivery_status?: DeliveryStatus | null;
   agent_execution?: Record<string, unknown> | null;
   execution_config?: Record<string, unknown> | null;
   run_id?: string | null;
@@ -134,7 +137,7 @@ export type ResearchResult = {
   proposal: string;
   draft_proposal?: string | null;
   proposal_critique?: Record<string, unknown> | null;
-  evaluation: Evaluation;
+  evaluation: Evaluation | null;
   baseline?: {
     proposal?: string;
     evaluation?: Partial<Evaluation>;

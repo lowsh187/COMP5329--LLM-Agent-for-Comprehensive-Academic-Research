@@ -163,14 +163,26 @@ async def store_run(
         )
         if claim.evidence_scope == "fulltext" and claim.fulltext_chunk_id and claim.paper_id and job_id:
             paper_index = int(claim.paper_id[1:]) - 1
-            selected = (result.embedding_analysis or {}).get("retrieval_database", {}).get("fulltext", {}).get("selected_chunks", [])
-            if not any(c["id"] == claim.fulltext_chunk_id and c["paper_id"] == claim.paper_id for c in selected):
+            fulltext = (result.embedding_analysis or {}).get("retrieval_database", {}).get("fulltext", {})
+            selected = fulltext.get("selected_chunks", [])
+            autonomous = result.agent_execution is not None
+            read_ids = (result.agent_execution or {}).get("report_quality", {}).get("read_body_ids", [])
+            allowed = claim.fulltext_chunk_id in read_ids if autonomous else any(
+                c["id"] == claim.fulltext_chunk_id and c["paper_id"] == claim.paper_id for c in selected
+            )
+            if not allowed:
                 raise ValueError("Full-text citation is outside the frozen evidence")
             row = await (await connection.execute(
-                "SELECT c.payload,d.paper_version_id FROM fulltext_chunks c JOIN fulltext_documents d ON d.id=c.document_id WHERE c.id=%s",
+                "SELECT c.payload,c.document_id,d.paper_version_id FROM fulltext_chunks c "
+                "JOIN fulltext_documents d ON d.id=c.document_id WHERE c.id=%s",
                 (claim.fulltext_chunk_id,))).fetchone()
             if not row or not 0 <= paper_index < len(versions) or row["paper_version_id"] != versions[paper_index]:
                 raise ValueError("Full-text citation paper mismatch")
+            if autonomous and not any(
+                str(row["document_id"]) == document.get("document_id") and claim.paper_id == document.get("paper_id")
+                for document in fulltext.get("documents", [])
+            ):
+                raise ValueError("Full-text citation document is outside the frozen snapshot")
             chunk = row["payload"]
             start = (claim.source_start if claim.source_start is not None else -1) - chunk["start"]
             end = (claim.source_end if claim.source_end is not None else -1) - chunk["start"]

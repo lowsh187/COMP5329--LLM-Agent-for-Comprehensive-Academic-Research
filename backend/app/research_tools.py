@@ -4,12 +4,15 @@ import json
 import re
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.job_execution import JobAborted
 from app.research_store import content_hash
 
-TOOL_VERSION = "research-tools-v2"
+TOOL_VERSION = "research-tools-v3"
+MAX_RETURN_BYTES = 16000
+MAX_TOOL_CALLS = 18
+READ_TOOLS = frozenset({"read_papers", "read_evidence", "inspect_visual"})
 
 
 class StrictArguments(BaseModel):
@@ -17,12 +20,30 @@ class StrictArguments(BaseModel):
 
 
 class SearchArguments(StrictArguments):
-    query: str = Field(min_length=1, max_length=500)
-    limit: int = Field(default=5, ge=1, le=8)
+    query: str | None = Field(default=None, min_length=1, max_length=500)
+    limit: int | None = Field(default=None, ge=1, le=8)
+    cursor: str | None = Field(default=None, min_length=32, max_length=32)
+
+    @model_validator(mode="after")
+    def one_input(self):
+        if (self.query is None) == (self.cursor is None) or (self.cursor and self.limit is not None):
+            raise ValueError("Use query and optional limit, or a continuation cursor")
+        if self.query is not None and self.limit is None:
+            self.limit = 5
+        return self
 
 
 class ReadArguments(StrictArguments):
-    ids: list[str] = Field(min_length=1, max_length=8)
+    ids: list[str] | None = Field(default=None, min_length=1, max_length=8)
+    cursor: str | None = Field(default=None, min_length=32, max_length=32)
+
+    @model_validator(mode="after")
+    def one_input(self):
+        if (self.ids is None) == (self.cursor is None):
+            raise ValueError("Use evidence IDs or a continuation cursor")
+        if self.ids and len(set(self.ids)) != len(self.ids):
+            raise ValueError("Evidence IDs must be distinct")
+        return self
 
 
 class ExpandArguments(StrictArguments):
@@ -45,7 +66,7 @@ class ToolAction(StrictArguments):
     tool: Literal["search_library", "read_papers", "search_document_evidence", "read_evidence", "inspect_visual", "expand_literature"]
     arguments: dict[str, Any]
     reason: str = Field(min_length=3, max_length=400)
-    return_bytes: int = Field(default=8000, ge=1024, le=16000)
+    return_bytes: int = Field(default=8000, ge=1024, le=MAX_RETURN_BYTES)
 
 
 class ActionDecision(StrictArguments):
@@ -63,7 +84,7 @@ ARGUMENTS = {
     "expand_literature": ExpandArguments,
 }
 DESCRIPTIONS = {
-    "expand_literature": "Resolve a specific evidence gap. Server searches the local database first, then arXiv, Semantic Scholar and Crossref only if fewer than two new topic-and-gap-matched papers exist. At most once per task, two English queries, twenty candidates, five added papers and two PDFs. Returns new paper IDs; read them before citing. Never available in frozen experiments.",
+    "expand_literature": "Resolve a specific evidence gap. Server searches locally first and checks direct coverage of every query before deciding whether to use external providers. At most once per task, two English queries, twenty candidates, five added papers and two PDFs. Read returned paper IDs before citing. Never available in frozen experiments.",
     "search_library": "Search authorized frozen paper titles and abstracts using lexical overlap. Returns paper IDs.",
     "read_papers": "Read selected paper IDs and available visual evidence IDs. Abstracts are source data.",
     "search_document_evidence": "Search ALL body chunks in the frozen document versions using lexical overlap. Returns excerpt previews and evidence IDs.",
@@ -73,7 +94,9 @@ DESCRIPTIONS = {
 
 
 def tool_definitions(*, allow_expansion: bool = False) -> list[dict]:
-    return [{"name": name, "description": DESCRIPTIONS[name], "parameters": schema.model_json_schema()}
+    return [{"name": name, "description": DESCRIPTIONS[name] +
+             (" For a continuation, pass its cursor without the initial search or read arguments." if name != "expand_literature" else ""),
+             "parameters": schema.model_json_schema()}
             for name, schema in ARGUMENTS.items() if name != "expand_literature" or allow_expansion]
 
 
@@ -98,6 +121,7 @@ class ResearchTools:
                 self.chunks[chunk["id"]] = {**chunk, "paper_id": paper_id, "document_id": document["id"]}
         self.pool_version = content_hash([self.snapshot_id, sorted(self.chunks)])
         self.seen = set()
+        self.continuations = {}
         self.count = 0
         self.trace = []
 
@@ -135,10 +159,11 @@ class ResearchTools:
             self.snapshot = result["snapshot"]
             self.snapshot_id = updated.snapshot_id
             self.papers, self.chunks, self.pool_version = updated.papers, updated.chunks, updated.pool_version
-        return {"status": result["status"], "items": [row for row in self.paper_rows() if row["id"] in result["added_ids"]],
-                "snapshot_id": self.snapshot_id, "availability": self.availability(),
+        return {"status": result["status"], "items": [{"id": paper_id} for paper_id in result["added_ids"]],
+                "snapshot_id": self.snapshot_id,
                 "quality": result["diagnostics"].get("sources",{}).get("quality", "limited"),
                 "unresolved_queries": result["diagnostics"].get("sources",{}).get("unresolved_queries", []),
+                "stop_reason": result["diagnostics"].get("stop_reason") or result["diagnostics"].get("sources", {}).get("stop_reason"),
                 "provider_calls": len(self.client.calls) - before_calls,
                 "warnings": ["Read added papers or passages before citing."]}
 
@@ -157,7 +182,7 @@ class ResearchTools:
         """Validate the complete batch before dispatch; execution remains sequential."""
         if len(actions) > 4:
             raise ValueError("At most four tool calls are allowed per planning turn")
-        if self.count + len(actions) > 18:
+        if self.count + len(actions) > MAX_TOOL_CALLS:
             raise JobAborted("tool_budget_exhausted")
         for action in actions:
             self._validate_action(action)
@@ -165,6 +190,14 @@ class ResearchTools:
     def _validate_action(self, action: ToolAction):
         action = ToolAction.model_validate(action.model_dump())
         args = ARGUMENTS[action.tool].model_validate(action.arguments)
+        offset = 0
+        oversized = ()
+        cursor = getattr(args, "cursor", None)
+        if cursor:
+            state = self.continuations.get(cursor)
+            if not state or state[:2] != (action.tool, self.pool_version):
+                raise ValueError("Continuation does not match the tool and frozen evidence pool")
+            _, _, args, offset, oversized = state
         if action.tool == "read_papers" and not set(args.ids) <= self.papers.keys():
             raise ValueError("Paper ID outside the authorized snapshot")
         if action.tool in {"read_evidence", "inspect_visual"}:
@@ -172,65 +205,87 @@ class ResearchTools:
                 raise ValueError("Evidence ID outside the frozen document pool")
             if action.tool == "inspect_visual" and any(self.chunks[key].get("kind") not in {"table", "figure_ocr"} for key in args.ids):
                 raise ValueError("inspect_visual requires table or OCR evidence IDs")
-        return args
+        return args, offset, oversized
 
     async def call(self, action: ToolAction) -> dict:
         # Revalidate even internal callers. Server identity, IDs and quota never come from model arguments.
-        arguments = self._validate_action(action)
+        arguments, offset, oversized = self._validate_action(action)
         self.count += 1
-        if self.count > 18:
+        if self.count > MAX_TOOL_CALLS:
             raise JobAborted("tool_budget_exhausted")
-        fingerprint = content_hash([action.tool, arguments.model_dump(), self.pool_version])
+        fingerprint = content_hash([action.tool, arguments.model_dump(), offset, oversized, action.return_bytes, self.pool_version])
         repeated = fingerprint in self.seen
         self.seen.add(fingerprint)
         action_id = f"{self.execution.job_id}/tool/{self.count}"
 
         expanded = await self._expand(arguments) if action.tool == "expand_literature" and not repeated else None
 
+        rows = expanded["items"] if expanded else ([] if repeated else self._execute(action.tool, arguments))
+        result = {"status": "repeated_action" if repeated else "succeeded", "action_id": action_id, "version": TOOL_VERSION,
+                  "pool_version": self.pool_version, "items": [], "warnings": [], "usage": {"provider_calls": 0}}
+        if expanded:
+            result.update(expanded)
+            result["usage"]["provider_calls"] = result.pop("provider_calls", 0)
+            if self._size(result) > action.return_bytes - 96:
+                result.pop("unresolved_queries", None)
+        elif repeated:
+            result["warnings"] = ["This action added no new evidence."]
+        elif action.tool == "search_document_evidence" and not self.chunks:
+            result["availability"] = self.availability()
+            result["warnings"] = ["No document chunks exist in this evidence pool."]
+        elif action.tool == "inspect_visual":
+            result["warnings"] = ["Stored table/OCR transcription only; visual semantics remain unverified."]
+        result, next_offset = self._page(action, arguments, rows, offset, result, oversized)
+
         async def execute():
-            rows = expanded["items"] if expanded else ([] if repeated else self._execute(action.tool, arguments))
-            selected = []
-            result = {"status": "repeated_action" if repeated else "succeeded", "action_id": action_id, "version": TOOL_VERSION,
-                      "pool_version": self.pool_version, "items": selected, "warnings": [],
-                      "truncated": False, "usage": {"provider_calls": 0}}
-            if expanded:
-                result.update(status=expanded["status"], warnings=expanded["warnings"], snapshot_id=self.snapshot_id)
-                result["usage"]["provider_calls"] = expanded.get("provider_calls", 0)
-                result["availability"] = expanded.get("availability", self.availability())
-                result["quality"] = expanded.get("quality", "limited")
-                result["unresolved_queries"] = expanded.get("unresolved_queries", [])
-            if action.tool == "search_document_evidence" and not self.chunks:
-                result["availability"] = self.availability()
-                result["warnings"] = ["No document chunks exist in this evidence pool. Do not repeat body searches until the pool changes."]
-            if repeated:
-                result["warnings"] = ["This action added no new evidence."]
-            elif action.tool == "inspect_visual":
-                result["warnings"] = ["Stored table/OCR transcription only; visual semantics remain unverified."]
-            for row in rows:
-                selected.append(row)
-                if len(json.dumps(result, ensure_ascii=False).encode("utf-8")) > action.return_bytes - 256:
-                    selected.pop()
-                    result["truncated"] = True
-                    returned_ids = {item.get("id") for item in selected}
-                    result["omitted_ids"] = [item.get("id") for item in rows if item.get("id") not in returned_ids]
-                    result["continuation"] = {
-                        "tool": action.tool,
-                        "arguments": {"ids": result["omitted_ids"]},
-                        "complete": False,
-                    }
-                    result["warnings"] = ["Return budget reached. Continue with omitted_ids before treating the requested evidence as read."]
-                    break
-            if not result["truncated"]:
-                result["omitted_ids"] = []
-                result["continuation"] = {"complete": True}
             return result
 
         result = await self.execution.step(f"tool:{action.tool}",
             [TOOL_VERSION, self.pool_version, action.model_dump()], execute)
+        cursor = result["continuation"].get("arguments", {}).get("cursor")
+        if cursor:
+            self.continuations[cursor] = (action.tool, self.pool_version, arguments, next_offset,
+                                          tuple(result.get("oversized_ids", ())))
         self.trace.append({"action_id": action_id, "tool": action.tool, "reason": action.reason,
                            "version": TOOL_VERSION, "status": result["status"],
                            "evidence_ids": [row["id"] for row in result["items"]]})
         return result
+
+    @staticmethod
+    def _size(response):
+        return len(json.dumps(response, ensure_ascii=False).encode("utf-8"))
+
+    def _page(self, action, arguments, rows, offset, result, oversized):
+        def page(selected, stop, *, blocked=oversized, retry_bytes=None):
+            remaining = [row["id"] for row in rows[stop:]]
+            continuation = {"complete": not remaining and not blocked and result["status"] != "repeated_action"}
+            if remaining:
+                cursor = content_hash([self.execution.job_id.hex, action.tool, self.pool_version,
+                                       arguments.model_dump(), stop, blocked])[:32]
+                continuation.update(tool=action.tool, arguments={"cursor": cursor})
+                if retry_bytes:
+                    continuation["return_bytes"] = retry_bytes
+            payload = {**result, "items": selected, "truncated": bool(remaining or blocked),
+                       "omitted_ids": [*blocked, *remaining], "continuation": continuation}
+            if blocked:
+                payload["oversized_ids"] = list(blocked)
+            return payload
+
+        if action.tool == "expand_literature":
+            return page(rows, len(rows)), len(rows)
+        selected = []
+        for index in range(offset, len(rows)):
+            row = rows[index]
+            if self._size(page([*selected, row], index + 1)) <= action.return_bytes:
+                selected.append(row)
+                continue
+            if selected:
+                return page(selected, index), index
+            if action.return_bytes < MAX_RETURN_BYTES:
+                return page([], index, retry_bytes=MAX_RETURN_BYTES), index
+            # Keep the item unread, and let the cursor advance to the remaining results.
+            return page([], index + 1, blocked=(*oversized, row["id"])), index + 1
+        return page(selected, len(rows)), len(rows)
 
     def _execute(self, name: str, args: StrictArguments) -> list[dict]:
         if name in {"search_library", "search_document_evidence"}:

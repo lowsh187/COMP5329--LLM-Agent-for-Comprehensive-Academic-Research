@@ -4,6 +4,7 @@ from time import perf_counter
 from typing import Any
 from uuid import uuid4
 
+from app.claim_ledger import AuditedClaim, build_claim_ledger, legacy_claim_evidence
 from app.config import settings
 from app.fallback import fallback_evaluation, fallback_stage_outputs
 from app.job_execution import current_execution
@@ -19,7 +20,7 @@ from app.literature_client import add_unique_paper, clean_retrieval_query, searc
 from app.llm_client import LLMClient
 from app.model_options import connection_for, resolve_options, temperature_parameter
 from app.query_translation import contains_chinese, english_query
-from app.models import BaselineResult, ClaimEvidence, Evaluation, EvidenceNote, Paper, ResearchRequest, ResearchResult, RunMetrics
+from app.models import BaselineResult, Evaluation, EvidenceNote, Paper, ResearchRequest, ResearchResult, RunMetrics
 from app.prompts import format_papers_context, load_prompt
 from app.rubric import build_evaluation_prompt, evaluation_from_rubric_response
 from app.storage import save_retrieval_snapshot, save_run
@@ -325,15 +326,15 @@ async def _run_research_pipeline(
                     ),
                 )
 
-    claim_evidence = []
+    audited_claims: list[AuditedClaim] = []
     claim_audit_status = None
     if uses_literature and llm.enabled and not fallback_reason and stage_data.get("proposal"):
         audit = await audit_claims(llm, stage_data["proposal"], evidence_notes_context, papers,
                                   **({"fulltext_chunks": fulltext["selected_chunks"]} if fulltext.get("selected_chunks") else {}))
-        claim_evidence = audit or []
+        audited_claims = audit or []
         claim_audit_status = "completed" if audit is not None else "unavailable"
         if papers_override is None and "retrieval_followup" not in embedding_analysis:
-            pending = [item.claim for item in claim_evidence if item.status == "needs_verification"]
+            pending = [item.claim for item in audited_claims if item.verdict == "insufficient"]
             if pending:
                 additions, notes, detail = await supplement_claim(
                     llm, request.topic, retrieval_query, papers, pending[0],
@@ -346,9 +347,9 @@ async def _run_research_pipeline(
                         llm, stage_data["proposal"], format_evidence_notes(evidence_notes), papers,
                         only_claims=pending,
                     )
-                    supported = {item.claim: item for item in checked or [] if item.status == "supported"}
-                    claim_evidence = [supported.get(item.claim, item) for item in claim_evidence]
-                    detail["resolved"] = pending[0] in supported
+                    resolved = {item.claim: item for item in checked or [] if item.verdict in ("supported", "contradicted")}
+                    audited_claims = [resolved.get(item.claim, item) for item in audited_claims]
+                    detail["resolved"] = pending[0] in resolved and resolved[pending[0]].verdict == "supported"
 
     if uses_literature and papers_override is None:
         retrieval_snapshot_id = retrieval_snapshot_id or (
@@ -399,8 +400,11 @@ async def _run_research_pipeline(
         papers=papers,
         literature_themes=literature_themes,
         evidence_notes=evidence_notes,
-        claim_evidence=claim_evidence,
+        claim_evidence=legacy_claim_evidence(audited_claims),
         claim_audit_status=claim_audit_status,
+        claim_ledger=build_claim_ledger(
+            stage_data["proposal"], papers, audited_claims, claim_audit_status, retrieval_snapshot_id,
+        ) if claim_audit_status else None,
         summary=stage_data.get("summary"),
         literature_tension_graph=stage_data.get("literature_tension_graph"),
         scholarly_positioning=stage_data.get("scholarly_positioning"),
@@ -540,24 +544,25 @@ async def audit_claims(
     llm: LLMClient, proposal: str, evidence_context: str, papers: list[Paper],
     *, only_claims: list[str] | None = None,
     fulltext_chunks: list[dict] | None = None,
-) -> list[ClaimEvidence] | None:
+    read_abstract_ids: set[str] | None = None,
+    reviewer: bool = False,
+) -> list[AuditedClaim] | None:
     try:
         response = await llm.complete_json(
             SYSTEM_PROMPT,
             load_prompt("claim_evidence.txt").format(proposal=proposal, evidence_context=evidence_context)
             + (f"\nOnly review these exact claims: {json.dumps(only_claims)}" if only_claims else ""),
             stage="claim_evidence",
+            **({"reviewer": True} if reviewer else {}),
         )
     except Exception as exc:
         print(f"[pipeline] claim audit unavailable: {type(exc).__name__}", flush=True)
         return None
-    items = response.get("claims")
+    items = response.get("claims") if isinstance(response, dict) else None
     if not isinstance(items, list):
         return None
-    eligible = {
-        f"P{index}": paper for index, paper in enumerate(papers, start=1) if paper.evidence_scope == "abstract"
-    }
-    result: list[ClaimEvidence] = []
+    papers_by_id = {f"P{index}": paper for index, paper in enumerate(papers, start=1)}
+    result: list[AuditedClaim] = []
     seen = set()
     for item in items[:5]:
         if not isinstance(item, dict):
@@ -566,34 +571,54 @@ async def audit_claims(
         if not claim or claim not in proposal or claim in seen or (only_claims and claim not in only_claims):
             continue
         seen.add(claim)
+        claim_type = item.get("claim_type", "literature_fact")
+        if claim_type in ("hypothesis", "proposed_design"):
+            if not only_claims:
+                result.append(AuditedClaim(claim=claim, claim_type=claim_type, verdict="not_applicable",
+                                           status="needs_verification"))
+            continue
+        if claim_type not in ("literature_fact", "inference"):
+            continue
+        verdict = item.get("verdict")
+        if "verdict" not in item and item.get("supported") is True:
+            verdict = "supported"
+        assessed = verdict in ("supported", "contradicted")
+        status = "supported" if verdict == "supported" else "needs_verification"
         paper_id = str(item.get("paper_id") or "").strip().upper()
-        paper = eligible.get(paper_id)
+        paper = papers_by_id.get(paper_id)
         excerpt = str(item.get("excerpt") or "").strip()
-        chunk = next((row for row in fulltext_chunks or [] if row["id"] == item.get("chunk_id") and row["paper_id"] == paper_id), None)
+        chunk_id = item.get("chunk_id")
+        chunk = next((row for row in fulltext_chunks or [] if row["id"] == chunk_id and row["paper_id"] == paper_id), None)
         chunk_start = chunk["text"].find(excerpt) if chunk and excerpt else -1
-        if item.get("supported") is True and chunk_start >= 0 and chunk.get('kind') != 'figure_ocr':
+        if assessed and paper and chunk_start >= 0 and chunk.get("kind") != "figure_ocr":
             from app.evidence_chunks import quote_spans
             locations=quote_spans(chunk,chunk_start,chunk_start+len(excerpt))
-            result.append(ClaimEvidence(claim=claim, status="supported", paper_id=paper_id, excerpt=excerpt,
-                source_located=True, quote_matched=True, semantic_reviewed=True, semantic_support=True,
+            result.append(AuditedClaim(claim=claim, claim_type=claim_type, verdict=verdict,
+                status=status, paper_id=paper_id, excerpt=excerpt,
+                source_located=True, quote_matched=True, semantic_reviewed=True, semantic_support=verdict == "supported",
                 evidence_scope="fulltext", fulltext_chunk_id=chunk["id"], page=locations[0]['page'] if locations else chunk['page'],
                 page_end=locations[-1]['page'] if locations else chunk.get('page_end',chunk['page']),
                 source_spans=locations,
                 source_start=chunk["start"] + chunk_start, source_end=chunk["start"] + chunk_start + len(excerpt)))
             continue
-        start = paper.abstract.find(excerpt) if paper and excerpt else -1
-        if item.get("supported") is True and start >= 0:
-            result.append(ClaimEvidence(
-                claim=claim, status="supported", paper_id=paper_id, excerpt=excerpt,
-                source_located=True, quote_matched=True, semantic_reviewed=True, semantic_support=True,
+        abstract_available = (
+            paper is not None and paper.evidence_scope == "abstract"
+            and (read_abstract_ids is None or paper_id in read_abstract_ids)
+        )
+        start = paper.abstract.find(excerpt) if abstract_available and excerpt and not chunk_id else -1
+        if assessed and start >= 0:
+            result.append(AuditedClaim(
+                claim=claim, claim_type=claim_type, verdict=verdict, status=status, paper_id=paper_id, excerpt=excerpt,
+                source_located=True, quote_matched=True, semantic_reviewed=True, semantic_support=verdict == "supported",
                 abstract_start=start, abstract_end=start + len(excerpt),
             ))
         else:
-            result.append(ClaimEvidence(claim=claim, status="needs_verification",
-                paper_id=paper_id if paper or chunk else None, source_located=bool(paper or chunk),
-                quote_matched=bool(chunk_start >= 0 or start >= 0), semantic_reviewed=True,
-                semantic_support=item.get("supported") if isinstance(item.get("supported"), bool) else None))
-    return result
+            result.append(AuditedClaim(claim=claim, claim_type=claim_type, verdict="insufficient",
+                status="needs_verification", paper_id=paper_id if abstract_available or chunk else None,
+                source_located=bool(abstract_available or chunk), quote_matched=chunk_start >= 0 or start >= 0,
+                semantic_reviewed=True, semantic_support=verdict == "supported" if assessed else (
+                    item.get("supported") if isinstance(item.get("supported"), bool) else None)))
+    return result if result or not items else None
 
 
 async def run_llm_stages(

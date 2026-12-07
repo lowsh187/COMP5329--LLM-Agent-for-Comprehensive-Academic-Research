@@ -471,6 +471,12 @@ function ExperimentPage({ demoMode }: { demoMode: boolean }) {
   );
 }
 
+const deliveryLabels = {
+  ready: "Ready for delivery",
+  limited: "Deliverable with limitations",
+  needs_revision: "Needs revision",
+} as const;
+
 function ResearchResultView({ result, demoMode }: { result: ResearchResult; demoMode: boolean }) {
   const stages = useMemo(() => buildStages(result), [result]);
   const retrieval = result.embedding_analysis?.retrieval_database as { quality?: string } | undefined;
@@ -515,6 +521,7 @@ function ResearchResultView({ result, demoMode }: { result: ResearchResult; demo
       </section>
 
       {result.agent_execution ? <section className="input-panel" aria-label={t("Evidence and review status")}>
+        {result.delivery_status ? <h3>{t(deliveryLabels[result.delivery_status])}</h3> : null}
         <p>{t("Generated research draft; scientific validity has not been independently verified.")}</p>
         {(result.agent_execution.report_quality as { evidence_status?: string } | undefined)?.evidence_status === "abstract_only"
           ? <p role="status">{t("Evidence is limited to abstracts; no body passages were read.")}</p> : null}
@@ -524,7 +531,9 @@ function ResearchResultView({ result, demoMode }: { result: ResearchResult; demo
           ? <ul>{(result.agent_execution.report_quality as { unresolved_requirements: string[] }).unresolved_requirements.map((item, i) => <li key={i}>{item}</li>)}</ul> : null}
         <p>{t("Automated model score; it is not independent quality certification.")}</p>
       </section> : null}
-      <EvaluationPanel evaluation={result.evaluation} fallbackReason={result.metrics?.fallback_reason} />
+      {result.evaluation
+        ? <EvaluationPanel evaluation={result.evaluation} fallbackReason={result.metrics?.fallback_reason} />
+        : <p role="status">{t("Evaluation unavailable")}</p>}
       {result.agent_execution ? <details className="input-panel">
         <summary>{t("Agent decisions and evidence")}</summary>
         {result.agent_execution.completion_status === "partial" ? <p role="status">{t("Evidence or review limitations remain in this draft")}</p> : null}
@@ -742,7 +751,7 @@ function RunTable({
               <tr className={selectedIndex === index ? "selected-row" : ""} key={`${run.condition}-${run.run_index || index}`}>
                 <td>{run.run_index || index + 1}</td>
                 <td>{conditionLabel(run.condition)}</td>
-                <td>{averageScore(run.evaluation).toFixed(2)}</td>
+                <td>{run.evaluation ? averageScore(run.evaluation).toFixed(2) : t("Evaluation unavailable")}</td>
                 <td>{run.metrics ? `${run.metrics.latency_ms} ms` : "N/A"}</td>
                 <td>{run.metrics?.total_tokens || "N/A"}</td>
                 <td>{run.papers.length}</td>

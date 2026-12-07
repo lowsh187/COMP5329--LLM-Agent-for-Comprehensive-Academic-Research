@@ -17,7 +17,7 @@ class NativeToolsTest(unittest.IsolatedAsyncioTestCase):
         native=native_definitions(definitions,strict=True)
         self.assertTrue(all(t['function']['strict'] for t in native))
         self.assertNotIn('strict',definitions[0])
-        self.assertEqual(native[0]['function']['parameters']['required'],['query','limit'])
+        self.assertEqual(native[0]['function']['parameters']['required'],['query','limit','cursor'])
 
     async def test_native_transport_accepts_empty_content_tracks_usage_and_replays(self):
         requests=[]
