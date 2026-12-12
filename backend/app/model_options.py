@@ -152,6 +152,47 @@ def temperature_parameter(model: str, value: float) -> dict:
     return {"temperature": value} if model_entry(model, "chat").get("supports_temperature", True) else {}
 
 
+QWEN_REGIONS = {
+    "cn-beijing", "cn-hongkong", "ap-southeast-1", "ap-northeast-1", "eu-central-1", "us-east-1",
+}
+QWEN_CLOUD_HOSTS = {f"{region}.maas.qwencloudapi.com" for region in QWEN_REGIONS}
+QWEN_CHAT_HOSTS = {
+    "dashscope.aliyuncs.com", "dashscope-intl.aliyuncs.com", "dashscope-us.aliyuncs.com",
+    "cn-hongkong.dashscope.aliyuncs.com", "maas.qianwenaiapi.com",
+} | QWEN_CLOUD_HOSTS
+
+
+def _qwen_chat_host(host: str) -> bool:
+    if host in QWEN_CHAT_HOSTS:
+        return True
+    prefix, suffix, remainder = host.partition(".maas.aliyuncs.com")
+    workspace, separator, region = prefix.partition(".")
+    return bool(suffix and not remainder and workspace and separator
+                and workspace != "token-plan" and region in QWEN_REGIONS)
+
+
+def chat_schema_profile(option: dict, connection: dict) -> str | None:
+    """Select a supported Chat Completions format for the actual endpoint."""
+    if not option.get("supports_json_schema"):
+        return None
+    endpoint = urlsplit(connection["base_url"])
+    host = endpoint.hostname or ""
+    provider = connection["provider"]
+    path = endpoint.path.rstrip("/")
+    known_host = {
+        "openai": host == "api.openai.com",
+        "qwen": _qwen_chat_host(host),
+        "kimi": host in {"api.moonshot.cn", "api.moonshot.ai"},
+    }.get(provider, False)
+    if known_host:
+        chat_path = "/compatible-mode/v1" if provider == "qwen" else "/v1"
+        if endpoint.scheme != "https" or path != chat_path or endpoint.query or endpoint.fragment:
+            return None
+    elif option.get("json_schema_on_custom_endpoint") is not True:
+        return None
+    return "openai" if provider == "openai" else "json_schema"
+
+
 def request_parameters(model: str, max_tokens: int | None) -> dict:
     option = model_entry(model, "chat")
     result = dict(option.get("request_options", {}))

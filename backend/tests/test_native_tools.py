@@ -6,7 +6,7 @@ from uuid import uuid4
 import httpx
 from openai import AsyncOpenAI
 from app.native_tools import native_definitions,parse_message
-from app.research_tools import tool_definitions
+from app.research_tools import MAX_TOOL_CALLS, tool_definitions
 from app.llm_client import LLMClient
 from app.job_execution import JobExecution,current_execution
 
@@ -83,7 +83,7 @@ class NativeToolsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(gateway.count,0)
             self.assertEqual(gateway.trace,[])
         with self.assertRaises(ValueError):gateway.validate_batch([first]*5)
-        gateway.count=17
+        gateway.count = MAX_TOOL_CALLS - 1
         with self.assertRaisesRegex(JobAborted,'tool_budget_exhausted'):gateway.validate_batch([first,first])
 
     async def test_invalid_second_native_call_prevents_first_call_dispatch(self):

@@ -18,13 +18,18 @@ if ((Get-FileHash -LiteralPath $backup -Algorithm SHA256).Hash -ne $expectedHash
 
 Invoke-Docker version --format 'Docker Engine {{.Server.Version}}'
 New-Item -ItemType Directory -Path $reportDirectory -Force | Out-Null
-$databaseContainer = 'research-check-' + [Guid]::NewGuid().ToString('N')
+$checkId = [Guid]::NewGuid().ToString('N')
+$databaseContainer = "research-check-$checkId"
+$testImage = "research-local-verify:$checkId"
 $testPassword = [Guid]::NewGuid().ToString('N')
 $dbImage = 'pgvector/pgvector:0.8.7-pg17-trixie'
 $backupMount = "type=bind,source=$backup,target=/tmp/research-p0.dump,readonly"
-$containerId = Invoke-Docker run -d --name $databaseContainer --network none --tmpfs /var/lib/postgresql/data -e "POSTGRES_PASSWORD=$testPassword" --mount $backupMount $dbImage
-
+$containerId = $null
+$imageBuilt = $false
 try {
+    Invoke-Docker build --file (Join-Path $root 'backend/Dockerfile') --tag $testImage $root
+    $imageBuilt = $true
+    $containerId = Invoke-Docker run -d --name $databaseContainer --network none --tmpfs /var/lib/postgresql/data -e "POSTGRES_PASSWORD=$testPassword" --mount $backupMount $dbImage
     $ready = $false
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         docker exec $databaseContainer pg_isready -q -h 127.0.0.1 -U postgres -d postgres
@@ -57,7 +62,7 @@ try {
         $runArgs += @('--mount', "type=bind,source=$source,target=/srv/research/$relativePath,readonly")
     }
     $runner = "import sys,runpy; sys.stderr=sys.stdout; runpy.run_module('unittest',run_name='__main__')"
-    $runArgs += @('research-local-api', 'python', '-c', $runner, 'discover', '-s', 'tests', '-v')
+    $runArgs += @($testImage, 'python', '-c', $runner, 'discover', '-s', 'tests', '-v')
     & docker @runArgs | Tee-Object -FilePath $report -Append
     $testExitCode = $LASTEXITCODE
     if ($testExitCode -ne 0) {
@@ -67,6 +72,11 @@ try {
 }
 finally {
     if ($containerId) {
-        Invoke-Docker rm -f $databaseContainer | Out-Null
+        & docker rm -f $databaseContainer | Out-Null
+        if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove $databaseContainer." }
+    }
+    if ($imageBuilt) {
+        & docker image rm $testImage | Out-Null
+        if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove $testImage." }
     }
 }

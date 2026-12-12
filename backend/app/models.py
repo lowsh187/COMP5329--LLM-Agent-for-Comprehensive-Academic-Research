@@ -231,6 +231,8 @@ class LLMCallMetrics(BaseModel):
     finish_reason: str | None = None
     error_type: str | None = None
     response_error: str | None = None
+    response_validation_issues: list[str] | None = None
+    response_format_type: Literal["json_schema", "json_object", "text"] | None = None
     response_json_type: str | None = None
     response_normalization: str | None = None
     response_schema: bool = False
@@ -256,9 +258,36 @@ class RunMetrics(BaseModel):
 
 
 DeliveryStatus = Literal["ready", "limited", "needs_revision"]
+DELIVERY_STATUSES = ("ready", "limited", "needs_revision")
+
+
+def saved_concept_only(execution: Any) -> bool:
+    return isinstance(execution, dict) and execution.get("revision_stop_reason") == "design_not_ready"
+
+
+def saved_delivery_status(execution: Any) -> DeliveryStatus | None:
+    if not isinstance(execution, dict):
+        return None
+    status = execution.get("delivery_status")
+    if status in DELIVERY_STATUSES:
+        return status
+    quality = execution.get("report_quality")
+    if isinstance(quality, dict) and quality.get("status") in DELIVERY_STATUSES:
+        return quality["status"]
+    if execution.get("completion_status") == "partial":
+        return "needs_revision"
+    return None
+
+
+class ReportReference(BaseModel):
+    paper_id: str
+    page: int | None = None
+    page_end: int | None = None
+    excerpt: str | None = None
 
 
 class ResearchResult(BaseModel):
+    report_references: dict[str, ReportReference] = Field(default_factory=dict)
     delivery_status: DeliveryStatus | None = None
     agent_execution: dict[str, Any] | None = None
     execution_config: dict[str, Any] | None = None
@@ -302,7 +331,7 @@ class ResearchResult(BaseModel):
     proposal: str
     draft_proposal: str | None = None
     proposal_critique: dict[str, Any] | None = None
-    evaluation: Evaluation | None
+    evaluation: Evaluation | None = None
     baseline: BaselineResult | None = None
     group_selection: dict[str, Any] | None = None
     embedding_analysis: dict[str, Any] | None = None
@@ -311,20 +340,14 @@ class ResearchResult(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def read_legacy_delivery_status(cls, value: Any) -> Any:
-        if not isinstance(value, dict) or "delivery_status" in value:
+        if not isinstance(value, dict):
             return value
         execution = value.get("agent_execution")
-        if not isinstance(execution, dict):
+        if saved_concept_only(execution):
+            value = {**value, "evaluation": None, "agent_execution": {**execution, "evaluation_status": "not_applicable"}}
+        if value.get("delivery_status") in DELIVERY_STATUSES:
             return value
-        quality = execution.get("report_quality")
-        status = execution.get("delivery_status")
-        if status not in ("ready", "limited", "needs_revision") and isinstance(quality, dict):
-            status = quality.get("status")
-        if status in ("ready", "limited", "needs_revision"):
-            return {**value, "delivery_status": status}
-        if execution.get("completion_status") == "partial":
-            return {**value, "delivery_status": "needs_revision"}
-        return value
+        return {**value, "delivery_status": saved_delivery_status(execution)}
 
 
 class ExperimentRequest(BaseModel):

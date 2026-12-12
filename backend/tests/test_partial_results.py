@@ -27,6 +27,7 @@ class PartialResultsTest(unittest.IsolatedAsyncioTestCase):
             {"name": "proposal", "signature": "reserved"}]})
         self.assertTrue(result["usage_incomplete"])
         self.assertEqual(result["artifacts"], [])
+        self.assertIsNone(result["delivery_status"])
 
     async def test_truncation_keeps_draft_and_replays_without_charging_again(self):
         progress = []
@@ -89,5 +90,60 @@ class PartialResultsTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.headers["cache-control"], "no-store")
                 self.assertIsNone(response.json()["evaluation"])
+        finally:
+            app.dependency_overrides.pop(research_owner, None)
+
+    async def test_result_endpoint_preserves_old_and_new_delivery_contracts(self):
+        job_id = uuid4()
+        draft = {"topic": "Saved research", "papers": [], "proposal": "A saved proposal."}
+        cases = [
+            ({}, None),
+            ({"delivery_status": "ready", "agent_execution": {"completion_status": "partial"}}, "ready"),
+            ({"delivery_status": None, "agent_execution": {"delivery_status": "limited"}}, "limited"),
+            ({"agent_execution": {"report_quality": {"status": "needs_revision"}}}, "needs_revision"),
+            ({"agent_execution": {"completion_status": "partial"}}, "needs_revision"),
+            ({"agent_execution": {"completion_status": "complete"}}, None),
+        ]
+        app.dependency_overrides[research_owner] = lambda: "alice"
+        try:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                for metadata, expected in cases:
+                    with self.subTest(metadata=metadata):
+                        payload = {**draft, **metadata}
+                        with patch("app.job_store.result", new_callable=AsyncMock, return_value=payload) as read:
+                            response = await client.get(f"/api/research/jobs/{job_id}/result")
+                            read.assert_awaited_once_with("alice", job_id)
+                        self.assertEqual(response.status_code, 200, response.text)
+                        self.assertEqual(response.headers["cache-control"], "no-store")
+                        self.assertEqual(response.json()["delivery_status"], expected)
+                        self.assertEqual(response.json()["proposal"], draft["proposal"])
+                        self.assertEqual(response.json()["agent_execution"], metadata.get("agent_execution"))
+                        self.assertIsNone(response.json()["evaluation"])
+                        self.assertEqual(payload, {**draft, **metadata})
+        finally:
+            app.dependency_overrides.pop(research_owner, None)
+
+    async def test_incomplete_result_can_be_opened_through_owner_artifacts(self):
+        job_id = uuid4()
+        manifest = {"report_quality": {"status": "limited", "warnings": ["abstract_only_evidence"]}}
+        job = {"id": job_id, "status": "cancelled", "progress": [
+            {"name": "artifact:proposal", "output": {"proposal": "The saved draft."}},
+            {"name": "artifact:agent_manifest", "output": manifest},
+        ]}
+        app.dependency_overrides[research_owner] = lambda: "alice"
+        try:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                with (patch("app.job_store.result", new_callable=AsyncMock, return_value=None),
+                      patch("app.job_store.read", new_callable=AsyncMock, return_value=job) as read):
+                    result = await client.get(f"/api/research/jobs/{job_id}/result")
+                    artifacts = await client.get(f"/api/research/jobs/{job_id}/artifacts")
+                    self.assertEqual(read.await_count, 2)
+                    for call in read.await_args_list:
+                        self.assertEqual(call.args, ("alice", job_id))
+                self.assertEqual(result.status_code, 409)
+                self.assertEqual(artifacts.status_code, 200)
+                self.assertEqual(artifacts.json()["status"], "cancelled")
+                self.assertEqual(artifacts.json()["delivery_status"], "limited")
+                self.assertEqual(artifacts.json()["artifacts"][1]["content"], manifest)
         finally:
             app.dependency_overrides.pop(research_owner, None)

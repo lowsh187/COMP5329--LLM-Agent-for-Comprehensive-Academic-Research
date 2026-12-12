@@ -28,3 +28,4 @@ backend/data/cache/
 /backend/baselines/*/baseline-inputs.zip
 /backend/baselines/*/working-tree.patch
 /backend/baselines/*/untracked-files.json
+/backend/baselines/*/scheme-a/scheme-a-inputs.zip

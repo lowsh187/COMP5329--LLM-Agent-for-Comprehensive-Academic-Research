@@ -3,7 +3,7 @@ name: research-reporting
 description: Write a research proposal from the accepted specification and read evidence.
 ---
 
-Use for drafting and one targeted revision. Inputs are a ResearchSpecification, original topic,
+Use for drafting and for targeted revisions guided by the latest review findings. Inputs are a ResearchSpecification, original topic,
 read evidence and optional review defects. Return a proposal string in the requested language.
 Include motivation, research question, falsifiable hypothesis, controls, metrics, feasible procedure,
 limitations and negative-result interpretation. Cite paper/evidence IDs exactly as supplied.

@@ -35,6 +35,7 @@
   "models": [
     {
       "id": "gpt-4o-mini",
+      "supports_json_schema": true,
       "api_model": "gpt-4o-mini",
       "provider": "openai",
       "kind": "chat",
@@ -45,6 +46,7 @@
     },
     {
       "id": "gpt-4o",
+      "supports_json_schema": true,
       "api_model": "gpt-4o",
       "provider": "openai",
       "kind": "chat",
@@ -55,6 +57,7 @@
     },
     {
       "id": "gpt-4.1-mini",
+      "supports_json_schema": true,
       "api_model": "gpt-4.1-mini",
       "provider": "openai",
       "kind": "chat",
@@ -65,6 +68,7 @@
     },
     {
       "id": "gpt-4.1",
+      "supports_json_schema": true,
       "api_model": "gpt-4.1",
       "provider": "openai",
       "kind": "chat",
@@ -75,6 +79,7 @@
     },
     {
       "id": "gpt-5",
+      "supports_json_schema": true,
       "api_model": "gpt-5",
       "provider": "openai",
       "kind": "chat",
@@ -87,6 +92,7 @@
     },
     {
       "id": "gpt-5-mini",
+      "supports_json_schema": true,
       "api_model": "gpt-5-mini",
       "provider": "openai",
       "kind": "chat",
@@ -99,6 +105,7 @@
     },
     {
       "id": "gpt-5-nano",
+      "supports_json_schema": true,
       "api_model": "gpt-5-nano",
       "provider": "openai",
       "kind": "chat",
@@ -111,6 +118,7 @@
     },
     {
       "id": "gpt-5.1",
+      "supports_json_schema": true,
       "api_model": "gpt-5.1",
       "provider": "openai",
       "kind": "chat",
@@ -123,6 +131,7 @@
     },
     {
       "id": "gpt-5.2",
+      "supports_json_schema": true,
       "api_model": "gpt-5.2",
       "provider": "openai",
       "kind": "chat",
@@ -135,6 +144,7 @@
     },
     {
       "id": "gpt-5.4",
+      "supports_json_schema": true,
       "api_model": "gpt-5.4",
       "provider": "openai",
       "kind": "chat",
@@ -147,6 +157,7 @@
     },
     {
       "id": "gpt-5.4-mini",
+      "supports_json_schema": true,
       "api_model": "gpt-5.4-mini",
       "provider": "openai",
       "kind": "chat",
@@ -159,6 +170,7 @@
     },
     {
       "id": "gpt-5.4-nano",
+      "supports_json_schema": true,
       "api_model": "gpt-5.4-nano",
       "provider": "openai",
       "kind": "chat",
@@ -171,6 +183,7 @@
     },
     {
       "id": "gpt-5.5",
+      "supports_json_schema": true,
       "api_model": "gpt-5.5",
       "provider": "openai",
       "kind": "chat",
@@ -183,6 +196,7 @@
     },
     {
       "id": "gpt-5.6-sol",
+      "supports_json_schema": true,
       "api_model": "gpt-5.6-sol",
       "provider": "openai",
       "kind": "chat",
@@ -195,6 +209,7 @@
     },
     {
       "id": "gpt-5.6-terra",
+      "supports_json_schema": true,
       "api_model": "gpt-5.6-terra",
       "provider": "openai",
       "kind": "chat",
@@ -207,6 +222,7 @@
     },
     {
       "id": "gpt-5.6-luna",
+      "supports_json_schema": true,
       "api_model": "gpt-5.6-luna",
       "provider": "openai",
       "kind": "chat",
@@ -219,6 +235,7 @@
     },
     {
       "id": "gpt-6-sol",
+      "supports_json_schema": true,
       "api_model": "gpt-6-sol",
       "provider": "openai",
       "kind": "chat",
@@ -231,6 +248,7 @@
     },
     {
       "id": "gpt-6-astra",
+      "supports_json_schema": true,
       "api_model": "gpt-6-astra",
       "provider": "openai",
       "kind": "chat",
@@ -243,6 +261,7 @@
     },
     {
       "id": "gpt-6-luna",
+      "supports_json_schema": true,
       "api_model": "gpt-6-luna",
       "provider": "openai",
       "kind": "chat",
@@ -255,6 +274,7 @@
     },
     {
       "id": "gpt-6.1-sol",
+      "supports_json_schema": true,
       "api_model": "gpt-6.1-sol",
       "provider": "openai",
       "kind": "chat",
@@ -267,6 +287,7 @@
     },
     {
       "id": "gpt-6.1-terra",
+      "supports_json_schema": true,
       "api_model": "gpt-6.1-terra",
       "provider": "openai",
       "kind": "chat",
@@ -279,6 +300,7 @@
     },
     {
       "id": "gpt-6.2-sol",
+      "supports_json_schema": true,
       "api_model": "gpt-6.2-sol",
       "provider": "openai",
       "kind": "chat",
@@ -291,6 +313,7 @@
     },
     {
       "id": "gpt-6.2-astra",
+      "supports_json_schema": true,
       "api_model": "gpt-6.2-astra",
       "provider": "openai",
       "kind": "chat",
@@ -321,6 +344,7 @@
     },
     {
       "id": "qwen3.8-max",
+      "supports_json_schema": true,
       "label": "Qwen3.8-Max",
       "provider": "qwen",
       "api_model": "qwen3.8-max",
@@ -337,6 +361,7 @@
     },
     {
       "id": "qwen3.7-max",
+      "supports_json_schema": true,
       "label": "Qwen3.7-Max",
       "provider": "qwen",
       "api_model": "qwen3.7-max",
@@ -353,6 +378,7 @@
     },
     {
       "id": "qwen3.7-plus",
+      "supports_json_schema": true,
       "label": "Qwen3.7-Plus",
       "provider": "qwen",
       "api_model": "qwen3.7-plus",
@@ -369,6 +395,7 @@
     },
     {
       "id": "qwen3.8-flash",
+      "supports_json_schema": true,
       "label": "Qwen3.8-Flash",
       "provider": "qwen",
       "api_model": "qwen3.8-flash",
@@ -385,6 +412,7 @@
     },
     {
       "id": "qwen3.7-flash",
+      "supports_json_schema": true,
       "label": "Qwen3.7-Flash",
       "provider": "qwen",
       "api_model": "qwen3.7-flash",
@@ -416,6 +444,7 @@
     },
     {
       "id": "kimi-chat",
+      "supports_json_schema": true,
       "label": "Kimi",
       "provider": "kimi",
       "api_model": "REPLACE_WITH_KIMI_CHAT_MODEL",

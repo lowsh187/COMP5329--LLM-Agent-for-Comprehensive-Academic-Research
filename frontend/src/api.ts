@@ -1,5 +1,5 @@
 import { demoResult } from "./mockData";
-import type { BatchRequest, ExperimentBatch, ModelCatalog, PartialResearchResult } from "./types";
+import type { BatchRequest, ExperimentBatch, ManagementJob, ManagementLog, ModelCatalog, PartialResearchResult } from "./types";
 import type { ExperimentRequest, ExperimentResult, ResearchJob, ResearchRequest, ResearchResult } from "./types";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://127.0.0.1:8000" : ""))
@@ -72,6 +72,16 @@ export async function submitResearchJob(request: ResearchRequest, key: string): 
   return readJobResponse(response);
 }
 
+export async function readManagementJobs(signal: AbortSignal): Promise<{ jobs: ManagementJob[] }> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/management/jobs`, { signal, cache: "no-store" }));
+}
+
+export async function readManagementLog(id: string, signal: AbortSignal): Promise<ManagementLog> {
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/management/jobs/${encodeURIComponent(id)}`, {
+    signal, cache: "no-store"
+  }));
+}
+
 export async function readResearchJob(id: string, signal?: AbortSignal): Promise<ResearchJob> {
   return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}`, { signal, cache: "no-store" }));
 }
@@ -104,7 +114,7 @@ export async function cancelExperimentBatch(id: string): Promise<ExperimentBatch
 }
 
 export async function readResearchArtifacts(id: string, signal?: AbortSignal): Promise<PartialResearchResult> {
-  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}/artifacts`, { signal }));
+  return readJobResponse(await fetch(`${API_BASE_URL}/api/research/jobs/${id}/artifacts`, { signal, cache: "no-store" }));
 }
 
 async function readJobResponse<T>(response: Response): Promise<T> {

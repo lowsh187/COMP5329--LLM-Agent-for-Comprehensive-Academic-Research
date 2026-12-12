@@ -22,7 +22,7 @@ from app.model_options import connection_for, resolve_options, temperature_param
 from app.query_translation import contains_chinese, english_query
 from app.models import BaselineResult, Evaluation, EvidenceNote, Paper, ResearchRequest, ResearchResult, RunMetrics
 from app.prompts import format_papers_context, load_prompt
-from app.rubric import build_evaluation_prompt, evaluation_from_rubric_response
+from app.rubric import IncompleteRubricError, build_evaluation_prompt, evaluation_from_rubric_response
 from app.storage import save_retrieval_snapshot, save_run
 
 SYSTEM_PROMPT = (
@@ -546,12 +546,18 @@ async def audit_claims(
     fulltext_chunks: list[dict] | None = None,
     read_abstract_ids: set[str] | None = None,
     reviewer: bool = False,
+    prioritize_quantitative: bool = False,
 ) -> list[AuditedClaim] | None:
     try:
         response = await llm.complete_json(
             SYSTEM_PROMPT,
             load_prompt("claim_evidence.txt").format(proposal=proposal, evidence_context=evidence_context)
-            + (f"\nOnly review these exact claims: {json.dumps(only_claims)}" if only_claims else ""),
+            + (f"\nOnly review these exact claims: {json.dumps(only_claims)}" if only_claims else "")
+            + ("\nPrioritize central source-attributed effect sizes, confidence intervals and outcomes. "
+               "Audit each effect size and its named outcome as its own claim. "
+               "Check the outcome-to-number mapping against body results or tables. "
+               "Label numerical effects supported only by abstracts as insufficient. "
+               "When the supplied body results contradict the abstract, use the body results." if prioritize_quantitative else ""),
             stage="claim_evidence",
             **({"reviewer": True} if reviewer else {}),
         )
@@ -1620,6 +1626,8 @@ async def run_target_85_revision(
     except Exception as exc:
         print(f"[pipeline] draft kept after target revision diagnosis failed: {type(exc).__name__}", flush=True)
         return stage_data
+    if diagnosis is None:
+        return stage_data
     return await apply_proposal_revision(
         llm, topic, papers_context, stage_data, evidence_context, "target_85_revision",
         target_diagnosis=format_target_revision_diagnosis(diagnosis),
@@ -2133,17 +2141,23 @@ async def run_evaluation(
     stage_data: dict[str, str],
     *,
     stage: str = "evaluation",
-) -> Evaluation:
+    diagnostic_guidance: str = "",
+) -> Evaluation | None:
     print("[pipeline] LLM stage start: evaluation", flush=True)
     data = await llm.complete_json(
-        SYSTEM_PROMPT,
+        SYSTEM_PROMPT + diagnostic_guidance,
         build_evaluation_prompt(topic=topic, papers_context=papers_context, stage_data=stage_data,
                                 compact=bool(getattr(current_execution.get(), "compact_outputs", False))),
         stage=stage,
         reviewer=True,
     )
     print("[pipeline] LLM stage done: evaluation", flush=True)
-    return evaluation_from_rubric_response(data)
+    try:
+        return evaluation_from_rubric_response(data)
+    except IncompleteRubricError:
+        if getattr(current_execution.get(), "delivery_quality_v4", False):
+            raise
+        return None
 
 
 async def run_baseline(llm: LLMClient, topic: str, papers_context: str) -> BaselineResult:

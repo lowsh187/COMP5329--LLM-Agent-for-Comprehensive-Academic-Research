@@ -18,6 +18,26 @@ class JobAborted(asyncio.CancelledError):
     pass
 
 
+class EmbeddingBudgetExhausted(JobAborted):
+    def __init__(self) -> None:
+        super().__init__("model_budget_exhausted")
+
+
+class RecordedModelResponseError(RuntimeError):
+    """A confirmed provider response failed format validation."""
+
+    def __init__(self, code: str | None, validation_issues: list[str] | None = None) -> None:
+        self.code = code or "model_response_format_invalid"
+        self.validation_issues = validation_issues or []
+        super().__init__(self.code)
+
+
+class RecordedProviderError(RuntimeError):
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(f"Provider call failed: {code}")
+
+
 current_execution: ContextVar["JobExecution | None"] = ContextVar("current_execution", default=None)
 
 
@@ -32,7 +52,7 @@ def config_version() -> str:
     digest.update(content_hash([
         settings.llm_base_url, settings.llm_model, settings.llm_temperature, settings.embedding_model,
         settings.job_token_budget, settings.job_call_budget, settings.job_output_tokens, settings.token_limits_enabled,
-        settings.job_timeout_seconds, settings.llm_timeout_seconds,
+        settings.job_timeout_seconds, settings.llm_timeout_seconds, settings.agent_embedding_call_budget,
         settings.rag_enabled, settings.rag_candidates, settings.rag_per_source, settings.rag_revision,
         settings.fulltext_enabled, settings.delivery_quality_v4,
         settings.fulltext_ocr,settings.fulltext_context_chars,settings.fulltext_reranker_path,
@@ -60,6 +80,8 @@ class JobExecution:
         self.strict_model_responses = strict_model_responses
         self.compact_outputs = compact_outputs
         self.agent_budget = False
+        self.delivery_fallback_enabled = False
+        self.agent_embedding_call_budget = settings.agent_embedding_call_budget
         self.delivery_quality_v4 = settings.delivery_quality_v4
         self.budget_root = self
         # Explicit experiment/probe budgets remain authoritative; queued research follows the runtime switch.
@@ -144,9 +166,9 @@ class JobExecution:
         if root.agent_budget and not replay:
             usage = self.provider_usage()
             kind = "text" if completion else "embedding"
-            token_cap, call_cap = (150000, 10) if completion else (20000, 4)
-            if usage[f"{kind}_calls"] >= call_cap:
-                raise JobAborted("model_budget_exhausted")
+            token_cap = 150000 if completion else 20000
+            if not completion and usage["embedding_calls"] >= root.agent_embedding_call_budget:
+                raise EmbeddingBudgetExhausted()
             if token_limits:
                 available = min(token_cap - usage[f"{kind}_tokens"],
                                 170000 - usage["text_tokens"] - usage["embedding_tokens"]) - estimated_input
@@ -164,7 +186,8 @@ class JobExecution:
                 if len(trace) == trace_length:
                     raise JobAborted("model_unavailable") from exc
                 call = trace[-1]
-                if call.error_type in {"APITimeoutError", "APIConnectionError", "InternalServerError"}:
+                if (call.error_type in {"APITimeoutError", "APIConnectionError", "InternalServerError"}
+                    and not (completion and self.delivery_fallback_enabled)):
                     raise JobAborted("provider_outcome_unknown") from exc
                 record = {"error": call.error_type, "trace": call.model_dump(mode="json")}
                 if getattr(exc, "raw_response", None):
@@ -189,8 +212,11 @@ class JobExecution:
                 raise JobAborted("model_budget_exhausted")
         if record.get("error") == "RateLimitError":
             raise JobAborted("provider_rate_limited")
-        if self.strict_model_responses and record.get("error") == "ModelResponseFormatError":
-            raise JobAborted("model_response_format_invalid")
+        if record.get("error") == "ModelResponseFormatError":
+            if self.strict_model_responses:
+                raise JobAborted("model_response_format_invalid")
+            raise RecordedModelResponseError(record["trace"].get("response_error"),
+                                             record["trace"].get("response_validation_issues"))
         if record.get("error"):
-            raise RuntimeError(f"Provider call failed: {record['error']}")
+            raise RecordedProviderError(record["error"])
         return record["output"]
