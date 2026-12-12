@@ -4,14 +4,14 @@ import json
 import re
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from app.job_execution import JobAborted
 from app.research_store import content_hash
 
 TOOL_VERSION = "research-tools-v3"
 MAX_RETURN_BYTES = 16000
-MAX_TOOL_CALLS = 18
+MAX_TOOL_CALLS = 50
 READ_TOOLS = frozenset({"read_papers", "read_evidence", "inspect_visual"})
 
 
@@ -68,11 +68,40 @@ class ToolAction(StrictArguments):
     reason: str = Field(min_length=3, max_length=400)
     return_bytes: int = Field(default=8000, ge=1024, le=MAX_RETURN_BYTES)
 
+    @model_validator(mode="before")
+    @classmethod
+    def discard_echoed_execution_id(cls, value):
+        # Previous tool observations include a server-owned ID. It cannot be supplied by a planner.
+        if isinstance(value, dict) and isinstance(value.get("id"), str):
+            return {key: item for key, item in value.items() if key != "id"}
+        return value
+
 
 class ActionDecision(StrictArguments):
-    evidence_gap: str = Field(max_length=800)
+    evidence_gap: str
     actions: list[ToolAction] = Field(max_length=4)
     ready: bool
+
+    @classmethod
+    def wire_json_schema(cls) -> dict:
+        schema = cls.model_json_schema()
+        action = schema.pop("$defs")["ToolAction"]
+        variants = []
+        for tool, arguments in ARGUMENTS.items():
+            variants.append({**action, "properties": {
+                **action["properties"], "tool": {"type": "string", "enum": [tool]},
+                "arguments": arguments.model_json_schema(),
+            }})
+        schema["properties"]["actions"]["items"] = {"anyOf": variants}
+        return schema
+
+    @model_validator(mode="after")
+    def validate_plan(self):
+        if self.ready and self.actions:
+            raise ValueError("A ready decision must contain no actions")
+        for action in self.actions:
+            ARGUMENTS[action.tool].model_validate(action.arguments)
+        return self
 
 
 ARGUMENTS = {
@@ -111,6 +140,9 @@ class ResearchTools:
         self.expansion_rounds = 0
         self.expansion_allowed = False
         self.expansion_diagnostics = []
+        self.document_failures = []
+        self.allow_evidence_fallback = False
+        self.typed_search_previews = False
         self.snapshot_id = snapshot["snapshot_id"]
         self.papers = {f"P{i}": paper for i, paper in enumerate(snapshot["papers"], 1)}
         self.chunks = {}
@@ -126,15 +158,40 @@ class ResearchTools:
         self.trace = []
 
     @classmethod
-    async def from_snapshot(cls, execution, snapshot_id: str):
+    async def from_snapshot(cls, execution, snapshot_id: str, *, authorized_snapshot=None):
         from app import rag_store, fulltext_store
+        from app.rag import LITERATURE_AVAILABILITY_ERRORS
 
-        snapshot = await rag_store.frozen(execution.rag_owner, snapshot_id)
+        snapshot = authorized_snapshot if authorized_snapshot is not None else await rag_store.frozen(execution.rag_owner, snapshot_id)
         documents = []
+        failures = []
         for item in snapshot.get("metadata", {}).get("fulltext", {}).get("documents", []):
-            if item.get("document_id"):
-                documents.append((item["paper_id"], await fulltext_store.by_id(item["document_id"])))
-        return cls(execution, snapshot, documents)
+            document_id = item.get("document_id")
+            if not document_id:
+                continue
+            marker = "artifact:document_body_unavailable"
+            recorded = execution.progress[execution.position] if execution.position < len(execution.progress) else {}
+            reason = None
+            if (authorized_snapshot is not None and recorded.get("name") == marker
+                and recorded.get("output", {}).get("document_id") == document_id):
+                reason = recorded["output"]["reason"]
+            else:
+                try:
+                    documents.append((item["paper_id"], await fulltext_store.by_id(document_id)))
+                except (ValueError, *LITERATURE_AVAILABILITY_ERRORS) as exc:
+                    if authorized_snapshot is None or (
+                        isinstance(exc, ValueError) and str(exc) != "Document version not found"
+                    ):
+                        raise
+                    reason = "document_version_missing" if isinstance(exc, ValueError) else type(exc).__name__
+            if reason:
+                async def unavailable():
+                    return {"document_id": document_id, "paper_id": item["paper_id"], "reason": reason}
+
+                failures.append(await execution.step(marker, [document_id], unavailable))
+        tools = cls(execution, snapshot, documents)
+        tools.document_failures = failures
+        return tools
 
     def configure_expansion(self, client, request):
         from app.literature_expansion import allowed
@@ -151,14 +208,21 @@ class ResearchTools:
             return {"status": "blocked", "items": [], "warnings": ["Expansion disabled or one-round limit reached."]}
         self.expansion_rounds += 1
         before_calls = len(self.client.calls)
-        result = await expand(self.client, self.request, self.snapshot, arguments)
+        if self.allow_evidence_fallback:
+            result = await expand(self.client, self.request, self.snapshot, arguments, allow_evidence_fallback=True)
+        else:
+            result = await expand(self.client, self.request, self.snapshot, arguments)
         self.expansion_diagnostics.append(result["diagnostics"])
         if result["snapshot"]["snapshot_id"] != self.snapshot_id:
             # Reload through the owner check; preserve every pre-existing paper ID and document version.
-            updated = await type(self).from_snapshot(self.execution, result["snapshot"]["snapshot_id"])
+            updated = await type(self).from_snapshot(
+                self.execution, result["snapshot"]["snapshot_id"],
+                **({"authorized_snapshot": result["snapshot"]} if self.allow_evidence_fallback else {}),
+            )
             self.snapshot = result["snapshot"]
             self.snapshot_id = updated.snapshot_id
             self.papers, self.chunks, self.pool_version = updated.papers, updated.chunks, updated.pool_version
+            self.document_failures.extend(updated.document_failures)
         return {"status": result["status"], "items": [{"id": paper_id} for paper_id in result["added_ids"]],
                 "snapshot_id": self.snapshot_id,
                 "quality": result["diagnostics"].get("sources",{}).get("quality", "limited"),
@@ -187,6 +251,23 @@ class ResearchTools:
         for action in actions:
             self._validate_action(action)
 
+    def prepare_planned_action(self, action: ToolAction) -> tuple[ToolAction | None, str | None]:
+        """Redirect a known text chunk and reject invalid actions before dispatch."""
+        args = action.arguments
+        ids = args.get("ids") or []
+        effective = action
+        if (action.tool == "inspect_visual" and not args.get("cursor") and ids
+            and all(isinstance(key, str) and key in self.chunks for key in ids)
+            and any(self.chunks[key].get("kind") not in {"table", "figure_ocr"} for key in ids)):
+            effective = action.model_copy(update={"tool": "read_evidence"})
+        try:
+            self._validate_action(effective)
+        except ValidationError:
+            return None, "Invalid tool arguments"
+        except ValueError as exc:
+            return None, str(exc)
+        return effective, "Visual request contains ordinary text" if effective is not action else None
+
     def _validate_action(self, action: ToolAction):
         action = ToolAction.model_validate(action.model_dump())
         args = ARGUMENTS[action.tool].model_validate(action.arguments)
@@ -208,6 +289,8 @@ class ResearchTools:
         return args, offset, oversized
 
     async def call(self, action: ToolAction) -> dict:
+        from app.rag import LITERATURE_AVAILABILITY_ERRORS
+
         # Revalidate even internal callers. Server identity, IDs and quota never come from model arguments.
         arguments, offset, oversized = self._validate_action(action)
         self.count += 1
@@ -220,10 +303,19 @@ class ResearchTools:
 
         expanded = await self._expand(arguments) if action.tool == "expand_literature" and not repeated else None
 
-        rows = expanded["items"] if expanded else ([] if repeated else self._execute(action.tool, arguments))
+        unavailable = None
+        try:
+            rows = expanded["items"] if expanded else ([] if repeated else self._execute(action.tool, arguments))
+        except LITERATURE_AVAILABILITY_ERRORS as exc:
+            if not self.allow_evidence_fallback:
+                raise
+            unavailable, rows = type(exc).__name__, []
         result = {"status": "repeated_action" if repeated else "succeeded", "action_id": action_id, "version": TOOL_VERSION,
                   "pool_version": self.pool_version, "items": [], "warnings": [], "usage": {"provider_calls": 0}}
-        if expanded:
+        if unavailable:
+            result.update(status="unavailable", warnings=[unavailable],
+                          unavailable_ids=list(getattr(arguments, "ids", None) or []))
+        elif expanded:
             result.update(expanded)
             result["usage"]["provider_calls"] = result.pop("provider_calls", 0)
             if self._size(result) > action.return_bytes - 96:
@@ -294,7 +386,9 @@ class ResearchTools:
                      for key, paper in self.papers.items()] if name == "search_library" else list(self.chunks.values()))
             ranked = sorted(rows, key=lambda row: (-len(query_terms & terms(row["text"])), row["id"]))
             return [{"id": row["id"], "preview": row["text"][:350], "paper_id": row.get("paper_id", row["id"]),
-                     "score": len(query_terms & terms(row["text"])), "ranking": "lexical_overlap"}
+                     "score": len(query_terms & terms(row["text"])), "ranking": "lexical_overlap",
+                     **({"kind": row.get("kind"), "page": row.get("page")}
+                        if self.typed_search_previews and name == "search_document_evidence" else {})}
                     for row in ranked if query_terms & terms(row["text"])][:args.limit]
         if name == "read_papers":
             if not set(args.ids) <= self.papers.keys():

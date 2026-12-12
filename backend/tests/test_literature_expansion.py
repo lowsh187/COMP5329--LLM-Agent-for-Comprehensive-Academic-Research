@@ -170,7 +170,7 @@ class ExpansionTest(unittest.IsolatedAsyncioTestCase):
         child["snapshot_id"] = "child"
         child["papers"].append(NEW[0].model_dump(mode="json"))
         class Planner(StubLLM):
-            async def complete_json(self, system, prompt, *, stage, reviewer=False):
+            async def complete_json(self, system, prompt, *, stage, reviewer=False, response_model=None):
                 if stage in {"agent_plan_1", "agent_plan_2"}:
                     async def provider(_):
                         self.sent.append(stage)
@@ -179,7 +179,7 @@ class ExpansionTest(unittest.IsolatedAsyncioTestCase):
                             "tool": "read_papers", "arguments": {"ids": ["P2"]}, "reason": "Read expanded source evidence"}
                         return {"evidence_gap": "Need calibration controls", "ready": False, "actions": [action]}
                     return await self.execution.model_call(stage, "test", [system, prompt], provider, self.calls, completion=True)
-                return await super().complete_json(system, prompt, stage=stage, reviewer=reviewer)
+                return await super().complete_json(system, prompt, stage=stage, reviewer=reviewer, response_model=response_model)
             async def complete_tool_turn(self, messages, definitions, *, stage):
                 async def provider(_):
                     self.sent.append(stage)

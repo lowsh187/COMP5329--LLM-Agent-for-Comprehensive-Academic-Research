@@ -2,7 +2,7 @@ import re
 from hmac import compare_digest
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent_rl import load_policy
@@ -22,6 +22,7 @@ from app.models import (
 )
 from app.pipeline import run_research_pipeline
 from app.job_execution import config_version
+from app.management import management_log
 from app.model_options import public_options, resolve_options
 
 app = FastAPI(title="Academic Research Agent API")
@@ -128,6 +129,22 @@ async def cancel_batch(batch_id: UUID, owner: str = Depends(research_owner)) -> 
     if not await batch_store.cancel(owner, batch_id):
         raise HTTPException(status_code=404, detail="Experiment batch not found")
     return await batch_store.read(owner, batch_id)
+
+
+@app.get("/api/research/management/jobs")
+async def management_jobs(response: Response, owner: str = Depends(research_owner),
+                          limit: int = Query(30, ge=1, le=100)) -> dict:
+    response.headers["Cache-Control"] = "no-store"
+    return {"jobs": await job_store.recent_jobs(owner, limit)}
+
+
+@app.get("/api/research/management/jobs/{job_id}")
+async def management_job(job_id: UUID, response: Response, owner: str = Depends(research_owner)) -> dict:
+    job = await job_store.read(owner, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Research job not found")
+    response.headers["Cache-Control"] = "no-store"
+    return management_log(job)
 
 
 @app.get("/api/research/jobs/{job_id}")

@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any
 
 from app.models import Evaluation, RubricScore
@@ -402,11 +403,15 @@ Return valid JSON exactly in this structure:
 """
 
 
+class IncompleteRubricError(ValueError):
+    """The grader did not return a valid score for every rubric dimension."""
+
+
 def evaluation_from_rubric_response(data: dict[str, Any]) -> Evaluation:
     by_name = {criterion.name: criterion for criterion in RUBRIC_CRITERIA}
     raw_scores = data.get("criterion_scores")
     if not isinstance(raw_scores, list):
-        raise ValueError("LLM response missing criterion_scores")
+        raise IncompleteRubricError("LLM response missing criterion_scores")
 
     scores: list[RubricScore] = []
     seen: set[str] = set()
@@ -415,10 +420,15 @@ def evaluation_from_rubric_response(data: dict[str, Any]) -> Evaluation:
             continue
         criterion_name = str(item.get("criterion") or "").strip()
         criterion = by_name.get(criterion_name)
-        if not criterion or criterion.name in seen:
+        if not criterion:
             continue
-        score = coerce_float(item.get("score"))
-        score = min(max(score, 0), criterion.weight)
+        raw_score = item.get("score")
+        try:
+            score = float(raw_score) if isinstance(raw_score, (int, float, str)) and not isinstance(raw_score, bool) else float("nan")
+        except ValueError:
+            score = float("nan")
+        if criterion.name in seen or not isfinite(score) or not 0 <= score <= criterion.weight:
+            raise IncompleteRubricError(f"Invalid or duplicate score for {criterion.name}")
         justification = format_criterion_feedback(item)
         scores.append(
             RubricScore(
@@ -431,17 +441,9 @@ def evaluation_from_rubric_response(data: dict[str, Any]) -> Evaluation:
         )
         seen.add(criterion.name)
 
-    for criterion in RUBRIC_CRITERIA:
-        if criterion.name not in seen:
-            scores.append(
-                RubricScore(
-                    criterion=criterion.name,
-                    weight=criterion.weight,
-                    score=0,
-                    level=infer_level(criterion.name, 0),
-                    justification="No score returned for this criterion.",
-                )
-            )
+    missing = by_name.keys() - seen
+    if missing:
+        raise IncompleteRubricError("Missing scores for " + ", ".join(sorted(missing)))
 
     weighted_total = round(sum(score.score for score in scores), 3)
     field_values = {
@@ -505,15 +507,6 @@ def normalized_score(score: float, weight: int) -> int:
     if weight <= 0:
         return 1
     return min(max(round((score / weight) * 4 + 1), 1), 5)
-
-
-def coerce_float(value: Any) -> float:
-    if isinstance(value, int | float):
-        return float(value)
-    try:
-        return float(str(value).strip())
-    except ValueError:
-        return 0.0
 
 
 def classify_level(score: float) -> str:

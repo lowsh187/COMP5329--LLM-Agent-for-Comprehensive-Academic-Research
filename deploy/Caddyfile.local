@@ -1,5 +1,5 @@
 :80 {
-    @research path /api/research/jobs /api/research/jobs/*
+    @research path /api/research/jobs /api/research/jobs/* /api/research/management/jobs /api/research/management/jobs/*
     handle @research {
         request_body {
             max_size 32KB

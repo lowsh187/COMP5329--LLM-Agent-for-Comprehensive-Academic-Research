@@ -50,18 +50,20 @@ async def corpus(query, terms, profile, vector, limit):
                    WHERE d.search @@ to_tsquery('english',%s)
                    ORDER BY score DESC,d.version_id LIMIT %s""", (" | ".join(terms), " | ".join(terms), limit),
             )).fetchall()
-        has_vector = await vector_enabled(connection)
-        dimensions = len(vector)
-        order = f"e.embedding::vector({dimensions}) <=> %s::vector({dimensions})" if has_vector else "-rag_cosine(e.vector_values,%s::double precision[])"
-        parameter = vector_literal(vector) if has_vector else vector
-        semantic = await (await connection.execute(
-            f"""SELECT d.version_id,p.payload FROM rag_document_embeddings d
-                JOIN rag_embeddings e ON e.profile_id=d.profile_id AND e.input_hash=d.input_hash
-                JOIN paper_versions p ON p.id=d.version_id
-                JOIN rag_document_heads h ON h.version_id=d.version_id
-                WHERE d.profile_id=%s AND e.dimensions=%s
-                ORDER BY {order},d.version_id LIMIT %s""", (profile, len(vector), parameter, limit),
-        )).fetchall()
+        semantic = []
+        if vector is not None:
+            has_vector = await vector_enabled(connection)
+            dimensions = len(vector)
+            order = f"e.embedding::vector({dimensions}) <=> %s::vector({dimensions})" if has_vector else "-rag_cosine(e.vector_values,%s::double precision[])"
+            parameter = vector_literal(vector) if has_vector else vector
+            semantic = await (await connection.execute(
+                f"""SELECT d.version_id,p.payload FROM rag_document_embeddings d
+                    JOIN rag_embeddings e ON e.profile_id=d.profile_id AND e.input_hash=d.input_hash
+                    JOIN paper_versions p ON p.id=d.version_id
+                    JOIN rag_document_heads h ON h.version_id=d.version_id
+                    WHERE d.profile_id=%s AND e.dimensions=%s
+                    ORDER BY {order},d.version_id LIMIT %s""", (profile, dimensions, parameter, limit),
+            )).fetchall()
     return [Paper.model_validate(row["payload"]) for row in merge_candidates(lexical, semantic, limit)]
 
 

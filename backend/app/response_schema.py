@@ -4,6 +4,31 @@ import json
 import re
 
 
+def openai_strict_schema(schema):
+    """Close declared objects and require declared properties for OpenAI strict mode."""
+    def convert(node):
+        if isinstance(node, list):
+            return [convert(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+        result = {
+            key: ({name: convert(child) for name, child in value.items()}
+                  if key in {"properties", "$defs"} else convert(value))
+            for key, value in node.items() if key != "default"
+        }
+        if result.get("type") == "object":
+            if "properties" not in result or result.get("additionalProperties", False) is not False:
+                raise ValueError("OpenAI strict output requires declared object keys")
+            result["additionalProperties"] = False
+            result["required"] = list(result["properties"])
+        return result
+
+    try:
+        return convert(schema)
+    except ValueError:
+        return None
+
+
 def example_schema(value):
     if isinstance(value, dict) and value:
         return {"type": "object", "properties": {key: example_schema(item) for key, item in value.items()},

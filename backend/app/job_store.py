@@ -77,14 +77,33 @@ async def read(owner: str, job_id: UUID) -> dict | None:
         )).fetchone()
 
 
+async def recent_jobs(owner: str, limit: int) -> list[dict]:
+    async with transaction() as connection:
+        return await (await connection.execute(
+            """SELECT id, status, created_at, updated_at, request->>'topic' AS topic
+               FROM jobs WHERE owner = %s ORDER BY created_at DESC LIMIT %s""", (owner, limit),
+        )).fetchall()
+
+
 async def result(owner: str, job_id: UUID) -> dict | None:
     async with transaction() as connection:
         row = await (await connection.execute(
-            """SELECT runs.payload FROM runs JOIN jobs ON jobs.id = runs.job_id
+            """SELECT runs.payload,
+                      CASE WHEN jsonb_typeof(runs.payload->'agent_execution') = 'object'
+                                 AND NOT (runs.payload ? 'report_references')
+                           THEN jobs.progress END AS legacy_progress
+               FROM runs JOIN jobs ON jobs.id = runs.job_id
                WHERE jobs.owner = %s AND jobs.id = %s AND jobs.status = 'succeeded'""",
             (owner, job_id),
         )).fetchone()
-        return row["payload"] if row else None
+        if not row:
+            return None
+        payload = row["payload"]
+        if row["legacy_progress"] is not None:
+            from app.report_references import saved_report_references
+
+            return {**payload, "report_references": saved_report_references(payload, row["legacy_progress"])}
+        return payload
 
 
 async def cancel(owner: str, job_id: UUID) -> dict | None:

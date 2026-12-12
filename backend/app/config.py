@@ -30,6 +30,7 @@ class Settings:
     fulltext_enabled: bool = os.getenv("RESEARCH_FULLTEXT_ENABLED", "true").lower() == "true"
     fulltext_dir: str = os.getenv("RESEARCH_FULLTEXT_DIR", "fulltext_files")
     delivery_quality_v4: bool = os.getenv("RESEARCH_DELIVERY_QUALITY_V4", "true").lower() == "true"
+    staged_proposal: bool = os.getenv("RESEARCH_STAGED_PROPOSAL", "true").lower() == "true"
     rag_enabled: bool = os.getenv("RESEARCH_RAG_ENABLED", "true").lower() == "true"
     rag_candidates: int = int(os.getenv("RESEARCH_RAG_CANDIDATES", "100"))
     rag_per_source: int = int(os.getenv("RESEARCH_RAG_PER_SOURCE", "20"))
@@ -40,9 +41,10 @@ class Settings:
     jobs_per_minute: int = int(os.getenv("RESEARCH_JOBS_PER_MINUTE", "4"))
     job_max_attempts: int = int(os.getenv("RESEARCH_JOB_MAX_ATTEMPTS", "3"))
     job_timeout_seconds: int = int(os.getenv("RESEARCH_JOB_TIMEOUT_SECONDS", "1200"))
-    token_limits_enabled: bool = os.getenv("RESEARCH_TOKEN_LIMITS_ENABLED", "true").lower() == "true"
+    token_limits_enabled: bool = os.getenv("RESEARCH_TOKEN_LIMITS_ENABLED", "false").lower() == "true"
     job_token_budget: int = int(os.getenv("RESEARCH_JOB_TOKEN_BUDGET", "500000"))
     job_call_budget: int = int(os.getenv("RESEARCH_JOB_CALL_BUDGET", "100"))
+    agent_embedding_call_budget: int = int(os.getenv("RESEARCH_AGENT_EMBEDDING_CALL_BUDGET", "8"))
     job_output_tokens: int = int(os.getenv("RESEARCH_JOB_OUTPUT_TOKENS", "4096"))
     cors_allowed_origins: tuple[str, ...] = tuple(
         origin.strip()

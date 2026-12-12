@@ -8,7 +8,7 @@ import httpx
 from app import fulltext, rag_store
 from app.config import settings
 from app.embedding_store import input_hash, profile_for
-from app.job_execution import current_execution
+from app.job_execution import EmbeddingBudgetExhausted, current_execution
 from app.literature_client import normalize_title, search_candidates
 from app.literature_clustering import cosine
 from app.expansion_ranking import INDEX_VERSION, VERSION, gap_rows, sufficient, index_text
@@ -47,7 +47,7 @@ def new_papers(candidates, existing):
     return result
 
 
-async def expand(client, request, parent_snapshot, arguments):
+async def expand(client, request, parent_snapshot, arguments, *, allow_evidence_fallback=False):
     async def operation(owner):
         # Recheck ownership even if called independently of the tool gateway.
         parent = await rag_store.frozen(owner, parent_snapshot["snapshot_id"])
@@ -67,8 +67,15 @@ async def expand(client, request, parent_snapshot, arguments):
                     return cached
             existing = [Paper.model_validate(p) for p in parent["papers"]]
             async def available():
-                usage = current_execution.get().provider_usage()
-                return usage["embedding_calls"] < 3 and (not current_execution.get().enforce_token_limits or usage["embedding_tokens"] < 18000)
+                execution = current_execution.get()
+                root = execution.budget_root
+                usage = execution.provider_usage()
+                # Expansion can need one query batch and one candidate batch.
+                return (
+                    usage["embedding_calls"] + 2 <= root.agent_embedding_call_budget
+                    and usage["embedding_calls"] + usage["text_calls"] + 2 <= root.call_budget
+                    and (not execution.enforce_token_limits or usage["embedding_tokens"] < 18000)
+                )
             budget_available = await current_execution.get().step("expansion_budget", [POLICY], available)
             if not budget_available:
                 return {"snapshot": parent, "status": "budget_reserved", "added_ids": [],
@@ -219,11 +226,20 @@ async def expand(client, request, parent_snapshot, arguments):
             return result
 
     async def cached_operation(owner):
-        result = await operation(owner)
+        try:
+            result = await operation(owner)
+        except EmbeddingBudgetExhausted:
+            return {"snapshot": parent_snapshot, "status": "budget_reserved", "added_ids": [],
+                    "diagnostics": {"reason": "embedding_call_budget_exhausted",
+                                    "stop_reason": "expansion_budget_reserved"}}
         # Database cache includes snapshot fields plus this envelope; checkpoints store just the envelope.
         return result.get("expansion_result", result)
+
+    def unavailable(reason):
+        return {"snapshot": parent_snapshot, "status": "unavailable", "added_ids": [],
+                "diagnostics": {"reason": reason, "stop_reason": "expansion_unavailable"}}
 
     return await retrieve_checkpointed(client, request, operation=cached_operation,
         signature_parts=[POLICY, parent_snapshot["snapshot_id"], arguments.model_dump(), client.embedding_model,
                          request.fulltext_mode, settings.fulltext_enabled, fulltext.selection_policy()],
-        record_name="literature_expansion")
+        record_name="literature_expansion", on_unavailable=unavailable if allow_evidence_fallback else None)

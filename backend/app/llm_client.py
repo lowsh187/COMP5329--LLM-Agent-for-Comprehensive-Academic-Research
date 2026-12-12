@@ -1,17 +1,19 @@
 import json
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from time import perf_counter
 from typing import Any, Literal
 
 from httpx import Headers
-from openai import APIError, APITimeoutError, AsyncOpenAI
+from openai import APIError, APITimeoutError, AsyncOpenAI, BadRequestError
+from pydantic import BaseModel, ValidationError
 
 from app.config import settings
 from app.job_execution import current_execution
 from app.models import LLMCallMetrics
-from app.model_options import connection_for, model_entry, request_parameters, temperature_parameter
-from app.response_schema import matches_schema, stage_schema
+from app.model_options import chat_schema_profile, connection_for, model_entry, request_parameters, temperature_parameter
+from app.response_schema import matches_schema, openai_strict_schema, stage_schema
 
 
 class ModelResponseFormatError(ValueError):
@@ -33,6 +35,14 @@ JSON_OBJECT_INSTRUCTION = (
 def normalize_stage_object(payload: Any, stage: str) -> tuple[Any, str | None]:
     """Repair only an unambiguous outer wrapper; leave all content and validation intact."""
     if not isinstance(payload, list):
+        return payload, None
+    if stage.startswith("agent_plan_"):
+        if len(payload) == 1 and isinstance(payload[0], dict) and {"evidence_gap", "actions", "ready"} <= payload[0].keys():
+            return payload[0], "unwrapped_single_stage_object"
+        if 1 <= len(payload) <= 4 and all(
+            isinstance(action, dict) and {"tool", "arguments", "reason"} <= action.keys() for action in payload
+        ):
+            return {"evidence_gap": "", "actions": payload, "ready": False}, "wrapped_agent_action_array"
         return payload, None
     expected = {
         "evidence_notes": {"evidence_notes"},
@@ -117,7 +127,8 @@ class LLMClient:
 
     async def complete_json(
         self, system_prompt: str, user_prompt: str, *, stage: str = "completion", reviewer: bool = False,
-        temperature: float | None = None,
+        temperature: float | None = None, response_model: type[BaseModel] | None = None,
+        force_json_mode: bool = False,
     ) -> dict[str, Any]:
         model = self.reviewer_model if reviewer else self.model
         chosen_temperature = (0.3 if reviewer else self.temperature) if temperature is None else temperature
@@ -134,12 +145,23 @@ class LLMClient:
             )
         try:
             if self.execution:
+                inputs = [system_prompt, user_prompt, str(chosen_temperature)]
+                if response_model is not None:
+                    inputs.append(json.dumps(response_model.model_json_schema(), sort_keys=True))
+                if force_json_mode:
+                    inputs.append("force_json_mode")
                 return await self.execution.model_call(
-                    stage, model, [system_prompt, user_prompt, str(chosen_temperature)],
-                    lambda limit: self._complete_json(system_prompt, user_prompt, stage, limit, model, chosen_temperature),
+                    stage, model, inputs,
+                    lambda limit: self._complete_json(
+                        system_prompt, user_prompt, stage, limit, model, chosen_temperature,
+                        response_model=response_model, force_json_mode=force_json_mode,
+                    ),
                     self.calls, completion=True,
                 )
-            return await self._complete_json(system_prompt, user_prompt, stage, model=model, temperature=chosen_temperature)
+            return await self._complete_json(
+                system_prompt, user_prompt, stage, model=model, temperature=chosen_temperature,
+                response_model=response_model, force_json_mode=force_json_mode,
+            )
         finally:
             if len(self.calls) > previous:
                 call = self.calls[previous]
@@ -150,6 +172,7 @@ class LLMClient:
     async def _complete_json(
         self, system_prompt: str, user_prompt: str, stage: str, max_tokens: int | None = None,
         model: str | None = None, temperature: float | None = None,
+        *, response_model: type[BaseModel] | None = None, force_json_mode: bool = False,
     ) -> dict[str, Any]:
         alias = model or self.model
         connection = connection_for(alias, "chat")
@@ -158,21 +181,43 @@ class LLMClient:
             call.provider = connection["provider"]
             call.requested_model = alias
             parameters = request_parameters(alias, max_tokens)
-            schema = stage_schema(user_prompt, stage) if model_entry(alias, "chat").get("supports_json_schema") else None
+            schema = None
+            profile = None if force_json_mode else chat_schema_profile(model_entry(alias, "chat"), connection)
+            if profile:
+                if response_model is not None:
+                    schema_builder = getattr(response_model, "wire_json_schema", response_model.model_json_schema)
+                    schema = schema_builder()
+                else:
+                    schema = stage_schema(user_prompt, stage)
+                if profile == "openai" and schema:
+                    schema = openai_strict_schema(schema)
             if schema:
                 parameters["response_format"] = {
                     "type": "json_schema", "json_schema": {"name": "stage_output", "strict": True, "schema": schema},
                 }
                 call.response_schema = True
-            raw = await client.chat.completions.with_raw_response.create(
-                model=connection["api_model"],
-                **temperature_parameter(model or self.model, self.temperature if temperature is None else temperature),
-                **parameters,
-                messages=[
-                    {"role": "system", "content": system_prompt + JSON_OBJECT_INSTRUCTION},
-                    {"role": "user", "content": user_prompt},
-                ],
-            )
+            call.response_format_type = parameters.get("response_format", {}).get("type", "text")
+            try:
+                raw = await client.chat.completions.with_raw_response.create(
+                    model=connection["api_model"],
+                    **temperature_parameter(alias, self.temperature if temperature is None else temperature),
+                    **parameters,
+                    messages=[
+                        {"role": "system", "content": system_prompt + JSON_OBJECT_INSTRUCTION},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                )
+            except BadRequestError as exc:
+                message = str(getattr(exc, "message", "")).casefold()
+                rejected_format = ("response_format" in message and "json_schema" in message and
+                                   any(term in message for term in ("unsupported", "not supported", "invalid")))
+                if schema and (exc.code in {"invalid_json_schema", "unsupported_response_format"}
+                               or str(exc.param or "").startswith("response_format") or rejected_format):
+                    call.http_status = exc.status_code
+                    call.retry_count = _retry_count(exc.request.headers)
+                    call.response_error = "response_schema_rejected"
+                    raise ModelResponseFormatError(call.response_error) from None
+                raise
             call.retry_count = _retry_count(raw.http_response.request.headers)
             call.http_status = raw.http_response.status_code
             response = raw.parse()
@@ -186,7 +231,10 @@ class LLMClient:
             if choice.finish_reason == "length":
                 call.response_error = "output_token_limit_reached"
                 raise ModelResponseFormatError(call.response_error, choice.message.content)
-            if not choice.message.content:
+            if getattr(choice.message, "refusal", None) or choice.finish_reason == "content_filter":
+                call.response_error = "model_refusal"
+                raise ModelResponseFormatError(call.response_error)
+            if not (choice.message.content or "").strip():
                 call.response_error = "empty_response_content"
                 raise ModelResponseFormatError(call.response_error)
             try:
@@ -195,15 +243,31 @@ class LLMClient:
                 call.response_error = "invalid_json_syntax"
                 raise ModelResponseFormatError(call.response_error, choice.message.content) from exc
             call.response_json_type = type(payload).__name__
-            if connection["provider"] == "qwen":
+            if connection["provider"] == "qwen" or stage.startswith("agent_plan_"):
                 payload, call.response_normalization = normalize_stage_object(payload, stage)
-            if not isinstance(payload, dict):
+            wrapped = (response_model is not None and isinstance(payload, list) and len(payload) == 1
+                       and isinstance(payload[0], dict))
+            candidate = payload[0] if wrapped else payload
+            if not isinstance(candidate, dict):
                 call.response_error = "expected_top_level_json_object"
                 raise ModelResponseFormatError(call.response_error)
-            if schema and not matches_schema(payload, schema):
+            if response_model is not None:
+                try:
+                    response_model.model_validate(candidate)
+                except ValidationError as exc:
+                    call.response_error = "response_schema_mismatch"
+                    issues = exc.errors(include_input=False, include_context=False, include_url=False)
+                    call.response_validation_issues = [
+                        f"{'.'.join(re.sub(r'[^a-zA-Z0-9_]', '_', str(part))[:48] for part in issue['loc']) or '<root>'}: {issue['type']}"
+                        for issue in issues[:12]
+                    ]
+                    raise ModelResponseFormatError(call.response_error) from None
+                if wrapped:
+                    call.response_normalization = "unwrapped_single_stage_object"
+            elif schema and not matches_schema(candidate, schema):
                 call.response_error = "response_schema_mismatch"
                 raise ModelResponseFormatError(call.response_error)
-            return payload
+            return candidate
 
     async def embed_texts(self, texts: list[str], *, stage: str = "embedding") -> list[list[float]]:
         if self.cache_embeddings:

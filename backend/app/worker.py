@@ -42,6 +42,7 @@ async def execute_job(job: dict) -> None:
         await job_store.checkpoint(job_id, lease, progress)
 
     execution = JobExecution(job_id, job["progress"], save, compact_outputs=not request.experiment_id)
+    execution.staged_proposal = settings.staged_proposal
     execution.rag_owner = job.get("owner", "local")
     token = current_execution.set(execution)
     try:

@@ -1,6 +1,7 @@
 import asyncio
 import copy
 import os
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import unittest
 from dataclasses import replace
@@ -29,6 +30,156 @@ class RelevanceTest(unittest.TestCase):
         self.assertTrue(relevance(phishing,"AI in cybersecurity")[0])
         no_abstract = unrelated.model_copy(update={"title": "Cybersecurity", "abstract": ""})
         self.assertEqual(relevance(no_abstract, "cybersecurity")[2], "metadata_only")
+
+
+class ColdEmbeddingBudgetTest(unittest.IsolatedAsyncioTestCase):
+    async def test_cold_pool_completes_and_replays_under_autonomous_call_budget(self):
+        sent = []
+        store = {}
+        checkpoints = []
+        job_id = uuid4()
+
+        async def cached(profile, hashes):
+            return {key: store[key] for key in hashes if key in store}
+
+        async def save(profile, config, hashes, vectors):
+            store.update(zip(hashes, vectors, strict=True))
+
+        class Client:
+            embedding_model = "test"
+
+            def __init__(self, execution):
+                self.execution = execution
+                self.calls = []
+                self.prompt_tokens = self.completion_tokens = self.total_tokens = 0
+
+            async def _uncached_embed_texts(self, texts, *, stage):
+                async def paid(_):
+                    sent.append((stage, len(texts)))
+                    self.calls.append(LLMCallMetrics(stage=stage, model="test", operation="embedding",
+                                                    total_tokens=6000))
+                    return [[1.0] for _ in texts]
+                return await self.execution.model_call(stage, "test", texts, paid, self.calls, completion=False)
+
+        request = ResearchRequest(topic="Fixed cold retrieval", execution_mode="autonomous")
+        with (patch("app.embedding_store.profile_for", return_value=("profile", {})),
+              patch("app.rag_store.cached_embeddings", side_effect=cached),
+              patch("app.rag_store.save_embeddings", side_effect=save)):
+            for attempt in range(2):
+                execution = JobExecution(job_id, checkpoints, AsyncMock(), enforce_token_limits=False)
+                execution.agent_budget = True
+                client = Client(execution)
+
+                async def rank(owner):
+                    query = request.topic
+                    await cached_vectors(client, [query], "rag_query_embedding")
+                    vectors = await cached_vectors(client, [query, *[f"Paper {i}" for i in range(100)]],
+                                                   "rag_candidate_embedding")
+                    return {"count": len(vectors)}
+
+                token = current_execution.set(execution)
+                try:
+                    snapshot = await retrieve_checkpointed(client, request, operation=rank)
+                    self.assertEqual(snapshot["count"], 101)
+                    self.assertEqual(execution.provider_usage()["embedding_calls"], 6)
+                finally:
+                    current_execution.reset(token)
+                self.assertEqual(sent, [("rag_query_embedding", 1)] + [("rag_candidate_embedding", 20)] * 5)
+
+
+    async def test_exhausted_embedding_calls_publish_a_readable_fallback(self):
+        from app.embedding_store import input_hash
+        from app.literature_clustering import paper_text
+
+        papers = [
+            Paper(title=f"Learning feedback study {i}", abstract=f"Programming feedback and retention, trial {i}.",
+                  authors=[], url=f"https://example.invalid/{i}")
+            for i in range(25)
+        ]
+        request = ResearchRequest(topic="Programming feedback and retention", execution_mode="autonomous",
+                                  fulltext_mode="abstract", max_papers=5)
+        pool = {"id": uuid4(), "query": request.topic, "payload": {}}
+
+        @asynccontextmanager
+        async def unlocked(*_):
+            yield
+
+        for cap, mode in ((0, "keyword_only"), (1, "keyword_only"), (2, "partial_embedding_and_keyword")):
+            with self.subTest(cap=cap):
+                execution = JobExecution(uuid4(), [], AsyncMock(), enforce_token_limits=False)
+                execution.agent_budget = True
+                execution.agent_embedding_call_budget = cap
+                execution.rag_owner = "alice"
+                cache = {}
+
+                async def cached(profile, hashes):
+                    return {key: cache[key] for key in hashes if key in cache}
+
+                async def save(profile, config, hashes, vectors):
+                    cache.update(zip(hashes, vectors, strict=True))
+
+                class Client:
+                    embedding_model = "test"
+                    prompt_tokens = completion_tokens = total_tokens = 0
+
+                    def __init__(self):
+                        self.execution = execution
+                        self.calls = []
+
+                    async def embed_texts(self, texts, *, stage):
+                        return await cached_vectors(self, texts, stage)
+
+                    async def _uncached_embed_texts(self, texts, *, stage):
+                        async def paid(_):
+                            self.calls.append(LLMCallMetrics(stage=stage, model="test", operation="embedding"))
+                            return [[1.0] for _ in texts]
+                        return await self.execution.model_call(stage, "test", texts, paid, self.calls, completion=False)
+
+                client = Client()
+                token = current_execution.set(execution)
+                try:
+                    with (patch("app.rag.profile_for", return_value=("profile", {})),
+                          patch("app.embedding_store.profile_for", return_value=("profile", {})),
+                          patch("app.rag.model_entry", return_value={}),
+                          patch("app.rag.english_query", AsyncMock(return_value=request.topic)),
+                          patch("app.rag_store.build_lock", unlocked),
+                          patch("app.rag_store.head", AsyncMock(return_value=None)),
+                          patch("app.rag_store.corpus", AsyncMock(return_value=papers)) as corpus,
+                          patch("app.rag_store.save_pool", AsyncMock(return_value=pool)),
+                          patch("app.rag_store.cached_embeddings", side_effect=cached),
+                          patch("app.rag_store.save_embeddings", side_effect=save),
+                          patch("app.rag_store.ingest", AsyncMock(return_value=list(range(len(papers))))),
+                          patch("app.rag_store.link_vectors", AsyncMock()) as link,
+                          patch("app.rag_store.ranking", AsyncMock(return_value=None)),
+                          patch("app.rag_store.publish", AsyncMock()) as publish):
+                        snapshot = await retrieve_checkpointed(client, request)
+                        replayed = JobExecution(execution.job_id, execution.progress, AsyncMock(), enforce_token_limits=False)
+                        replayed.agent_budget = True
+                        replayed.agent_embedding_call_budget = cap
+                        replayed.rag_owner = "alice"
+                        replay_client = Client()
+                        replay_client.execution = replayed
+                        replay_token = current_execution.set(replayed)
+                        try:
+                            self.assertEqual(await retrieve_checkpointed(replay_client, request), snapshot)
+                        finally:
+                            current_execution.reset(replay_token)
+                        publish.assert_awaited_once()
+                finally:
+                    current_execution.reset(token)
+
+                self.assertEqual(len(client.calls), cap)
+                self.assertEqual(corpus.await_args.args[3], [1.0] if cap else None)
+                self.assertTrue(snapshot["metadata"]["embedding_budget_exhausted"])
+                self.assertEqual(snapshot["metadata"]["ranking_mode"], mode)
+                self.assertEqual(snapshot["metadata"]["quality"], "limited")
+                self.assertEqual(len(snapshot["papers"]), request.max_papers)
+                if cap == 2:
+                    self.assertEqual(set(link.await_args.args[2]), {
+                        input_hash(paper_text(p)) for p in papers if input_hash(paper_text(p)) in cache
+                    })
+                else:
+                    link.assert_not_awaited()
 
 
 @unittest.skipUnless(os.getenv("RESEARCH_TEST_DATABASE_URL"), "Requires a disposable PostgreSQL database")

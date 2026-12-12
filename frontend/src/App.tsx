@@ -14,10 +14,12 @@ import {
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { JobRequestError, cancelResearchJob, readResearchArtifacts, readResearchJob, readResearchResult, runExperiment, runResearch, submitResearchJob } from "./api";
+import { hasProposalBibliography, proposalMarkdown, readerProposal, referenceLine, reportCitationRenderer, sourceHref } from "./reportReferences";
+import { ManagementPage } from "./ManagementPage";
 import { BatchExperiment } from "./BatchExperiment";
 import { ModelSettingsFields } from "./ModelSettingsFields";
 import { t, useLanguage, setLanguage } from "./i18n";
-import type { ModelSettings, PartialResearchResult } from "./types";
+import type { AgentExecution, DeliveryStatus, ModelSettings, PartialResearchResult } from "./types";
 import type {
   Evaluation,
   ExperimentCondition,
@@ -47,7 +49,7 @@ export function App() {
   useEffect(() => { document.documentElement.lang = language === "zh" ? "zh-CN" : "en"; }, [language]);
   const [route, setRoute] = useState(() => window.location.hash.slice(1));
   const [demoMode, setDemoMode] = useState(import.meta.env.VITE_RESEARCH_DEPLOYED !== "true");
-  const page = route.startsWith("experiment") ? "experiment" : "single";
+  const page = route === "management" ? "management" : route.startsWith("experiment") ? "experiment" : "single";
   const resultId = route.startsWith("result=") ? route.slice(7) : null;
   const batchId = route.startsWith("experiment=") ? route.slice(11) : null;
   useEffect(() => {
@@ -81,6 +83,10 @@ export function App() {
               onClick={() => { window.location.hash = "experiment"; }}
             >
               {t("Batch Experiments")}</button>
+            <button className={page === "management" ? "active" : ""} type="button"
+              onClick={() => { window.location.hash = "management"; }}>
+              {language === "zh" ? "运行管理" : "Run management"}
+            </button>
           </div>
 
           {page === "single" && !resultId ? <label className="check-row">
@@ -89,7 +95,7 @@ export function App() {
         </aside>
 
         <section className="content">
-          {page === "experiment" ? <BatchExperiment batchId={batchId} /> : resultId ? (
+          {page === "management" ? <ManagementPage /> : page === "experiment" ? <BatchExperiment batchId={batchId} /> : resultId ? (
             <SavedResearchResult key={resultId} jobId={resultId} />
           ) : <SingleRunPage demoMode={demoMode} />}
         </section>
@@ -99,20 +105,41 @@ export function App() {
 }
 
 function SavedResearchResult({ jobId }: { jobId: string }) {
-  const [result, setResult] = useState<ResearchResult | null>(null);
+  const [saved, setSaved] = useState<ResearchResult | PartialResearchResult | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     setError("");
-    setResult(null);
-    readResearchResult(jobId, controller.signal)
-      .then((value) => { if (!controller.signal.aborted) setResult(value); })
-      .catch((err) => { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Unable to load result"); });
+    setSaved(null);
+
+    async function load() {
+      try {
+        const result = await readResearchResult(jobId, controller.signal);
+        if (!controller.signal.aborted) setSaved(result);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (!(err instanceof JobRequestError) || err.status !== 409) throw err;
+        const artifacts = await readResearchArtifacts(jobId, controller.signal);
+        if (controller.signal.aborted) return;
+        if (artifacts.status === "running" || artifacts.status === "queued") {
+          setError("Research task in progress");
+        } else {
+          setSaved(artifacts);
+        }
+      }
+    }
+
+    void load().catch((err) => {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Unable to load result");
+    });
     return () => controller.abort();
   }, [jobId, retry]);
   if (error) return <div role="alert"><p>{t(error)}</p><button onClick={() => setRetry((value) => value + 1)}>{t("Try again")}</button></div>;
-  return result ? <ResearchResultView result={result} demoMode={false} /> : <LoadingState label="Loading saved result" />;
+  if (!saved) return <LoadingState label="Loading saved result" />;
+  return "artifacts" in saved
+    ? <PartialResultView result={saved} showFailure />
+    : <ResearchResultView result={saved} demoMode={false} />;
 }
 
 function SingleRunPage({ demoMode }: { demoMode: boolean }) {
@@ -281,6 +308,9 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
         {autonomous && condition === "multi_stage_with_retrieval" && !demoMode ? <p>
           {t("Choose evidence, fill specific literature gaps when allowed, review the proposal, and revise once when needed.")}
         </p> : null}
+        {autonomous && condition === "multi_stage_with_retrieval" && !demoMode ? <p>
+          {t("You can state the intended method and any fixed measurement timing in the topic.")}
+        </p> : null}
         {autonomous && !demoMode ? <label>
           <input type="checkbox" checked={allowExpansion && !frozenEvidence} disabled={loading || pending || frozenEvidence}
             onChange={e => setAllowExpansion(e.target.checked)} />
@@ -327,18 +357,27 @@ function SingleRunPage({ demoMode }: { demoMode: boolean }) {
   );
 }
 
-function PartialResultView({ result }: { result: PartialResearchResult }) {
+function PartialResultView({ result, showFailure = false }: { result: PartialResearchResult; showFailure?: boolean }) {
+  const execution: AgentExecution | undefined = [...result.artifacts].reverse()
+    .find((artifact) => artifact.stage === "artifact:agent_manifest")?.content;
   return (
     <section className="input-panel">
       <h2>{t("Saved research artifacts")}</h2>
       <p>{result.topic}</p>
-      <p>{t(result.evaluation_status === "completed" ? "Evaluation completed" : "Evaluation unavailable")}</p>
+      {showFailure && result.status === "failed" ? <p role="status">{t(jobError(result.error))}</p> : null}
+      {showFailure && result.status === "cancelled" ? <p role="status">{t("Task cancelled")}</p> : null}
+      <ResearchDeliveryPanel status={result.delivery_status} execution={execution} scored={Boolean(result.evaluation)} />
+      <p>{t(result.evaluation_status === "not_applicable" ? "Concept draft · Full proposal not scored"
+        : result.evaluation_status === "completed" ? "Evaluation completed"
+        : result.evaluation_status === "incomplete" ? "Evaluation incomplete" : "Evaluation unavailable")}</p>
       <p>{t("Recorded model calls")} {result.llm_calls.length} · {t("Recorded tokens")} {result.total_tokens}
         {result.usage_incomplete ? ` · ${t("Usage incomplete")}` : ""}</p>
       {result.llm_calls.filter((call) => call.error_type).map((call, index) => (
-        <p key={index}>{call.stage} · {call.response_error || call.error_type}</p>
+        <p key={index}>
+          {[call.stage, call.response_error || call.error_type, ...(call.response_validation_issues ?? [])].join(" · ")}
+        </p>
       ))}
-      {result.evaluation ? <EvaluationPanel evaluation={result.evaluation} /> : null}
+      {result.evaluation ? <EvaluationPanel evaluation={result.evaluation} execution={execution} /> : null}
       {result.artifacts.length === 0 ? <p>{t("No completed writing artifacts")}</p> : null}
       {result.artifacts.map((artifact) => (
         <details key={artifact.id} open={"proposal" in artifact.content}>
@@ -362,6 +401,8 @@ function jobError(code: string | null | undefined): string {
     case "model_budget_exhausted": return "This task reached its model budget.";
     case "job_timeout": return "This task reached its time limit.";
     case "model_unavailable": return "The model provider is unavailable.";
+    case "agent_specification_response_invalid": return "The research specification response remained invalid after retry.";
+    case "agent_specification_model_refusal": return "The model declined to generate the research specification.";
     default: return "This research task could not complete.";
   }
 }
@@ -477,63 +518,295 @@ const deliveryLabels = {
   needs_revision: "Needs revision",
 } as const;
 
-function ResearchResultView({ result, demoMode }: { result: ResearchResult; demoMode: boolean }) {
-  const stages = useMemo(() => buildStages(result), [result]);
-  const retrieval = result.embedding_analysis?.retrieval_database as { quality?: string } | undefined;
+const deliveryWarningLabels: Readonly<Partial<Record<string, string>>> = {
+  specification_unavailable: "Structured research design generation was unavailable.",
+  structured_writing_unavailable: "Structured proposal writing was unavailable.",
+  planning_provider_unavailable: "The provider interrupted literature planning. Drafting used available evidence.",
+  research_question_design_mismatch: "The study design cannot answer the stated research question.",
+  planning_response_invalid: "Planning stopped after an invalid model response. The draft uses evidence already read.",
+  embedding_budget_exhausted: "The embedding call limit was reached. Retrieval continued with cached vectors or keyword matching.",
+  requested_evidence_unread: "Some requested evidence remains unread.",
+  read_evidence_omitted_from_context: "Some read evidence fell outside the review context.",
+  no_read_evidence: "No usable evidence was read.",
+  no_inline_paper_citations: "The proposal needs citations to its source papers.",
+  invalid_review_assertion: "A reviewer assertion failed validation.",
+  proposal_exceeds_body_limit: "The proposal exceeds the application body limit.",
+  proposal_contains_internal_sections: "The proposal body still includes internal revision or evidence notes.",
+  primary_design_missing: "The proposal has no recorded primary design.",
+  structured_study_schedule_missing: "The study has no structured schedule for its assessments.",
+  delayed_and_immediate_assessments_overlap: "Assessment slots overlap.",
+  assessment_calendar_same_kind_overlap: "Assessment slots overlap.",
+  assessment_calendar_coverage_invalid: "The assessment calendar does not match the planned assessments.",
+  assessment_calendar_offset_invalid: "An assessment does not use the declared delay.",
+  assessment_calendar_slot_invalid: "An assessment slot extends beyond its scheduled day.",
+  assessment_calendar_anchor_invalid: "The assessment calendar needs a block-end or topic-end anchor.",
+  immediate_assessment_offset_missing: "The immediate assessment has no structured offset.",
+  unread_inline_chunk_citations: "Some inline evidence citations could not be matched to a read passage.",
+  primary_design_not_stated: "The proposal body omits elements of its recorded primary design.",
+  structured_crossover_schedule_missing: "The crossover is missing a structured allocation schedule.",
+  structured_parallel_schedule_missing: "The parallel groups are missing a structured allocation schedule.",
+  schedule_confirmatory_analysis_missing: "The schedule lacks a structured confirmatory analysis.",
+  schedule_weeks_inconsistent: "Teaching blocks overlap or do not match the stated intervention weeks.",
+  schedule_primary_arms_not_distinct: "The primary comparison repeats the same arm.",
+  schedule_primary_arms_missing: "The allocation schedule omits an arm required for the primary comparison.",
+  schedule_parallel_group_switches_arms: "A parallel group switches intervention arms.",
+  schedule_contrast_scope_mismatch: "The confirmatory comparison does not match the allocation design.",
+  primary_confirmatory_arms_mismatch: "The confirmatory analysis uses different arms from the primary comparison.",
+  confirmatory_analysis_outcome_dependent: "The confirmatory analysis changes based on observed outcomes without documented error control.",
+  schedule_precision_inputs_missing: "The precision or power calculation lacks documented planning inputs.",
+  schedule_within_topic_contrast_missing: "Some topics lack both arms needed for the within-topic comparison.",
+  schedule_arms_confounded_with_topic: "The primary arms are assigned to different topics throughout the schedule.",
+  schedule_endpoint_combines_arms: "The primary measurement combines exposure to different arms.",
+  schedule_retention_window_reexposed: "A topic is taught again under another arm before its retention test.",
+  schedule_primary_timing_mismatch: "The primary design and schedule disagree on when retention is measured.",
+  schedule_methodology_day_mismatch: "The methodology gives a different day for the primary follow-up.",
+  user_schedule_timing_mismatch: "The schedule conflicts with the assessment timing stated in the topic.",
+  schedule_proposal_timing_mismatch: "The proposal and schedule disagree on when retention is measured.",
+  schedule_noninferiority_power_unspecified: "Noninferiority power needs an assumed true difference and a target power.",
+  schedule_width_claimed_as_power: "Interval width alone does not establish power for noninferiority.",
+  revision_verification_incomplete: "The final draft could not complete review or revision verification.",
+  noninferiority_decision_rule_mismatch: "The noninferiority decision rule needs a prespecified margin and a matching test.",
+  nonsignificance_used_as_falsification: "The design treats a non-significant result as falsification.",
+  unverified_research_resource_guarantee: "Confirm access to the compute or restricted data required by the design.",
+  claims_contradicted: "Retrieved evidence contradicts one or more proposal claims.",
+  two_arm_precision_overstated: "The estimated precision is too high for the stated two-arm calculation.",
+  hypothesis_decision_direction_conflict: "The hypothesis decision rule uses the predicted direction as falsification.",
+  noninferiority_interval_conflict: "The draft confuses inconclusive intervals with evidence of inferiority.",
+  ambiguous_effect_size_mapping: "Label the outcome for each reported effect size and check it against the source results.",
+  primary_hypothesis_population_mismatch: "The primary analysis averages across mastery levels but the hypothesis targets a subgroup.",
+  claims_need_verification: "Some key claims require verification.",
+  quantitative_claims_without_body_verification: "Some attributed effect sizes could not be verified in source results.",
+};
+
+function ResearchDeliveryPanel({ status, execution, scored }: {
+  status?: DeliveryStatus | null;
+  execution?: AgentExecution | null;
+  scored: boolean;
+}) {
+  if (!status && !execution) return null;
+  const reportQuality = execution?.report_quality;
+  const coverage = reportQuality?.evidence_coverage;
+  const review = execution?.revision_verification ?? execution?.review;
+  const reviewLabels = {
+    verification_unavailable: "Review unavailable",
+    issues_remain: "Review found unresolved issues",
+    review_limited: "Review completed with limitations",
+    review_passed: "Review passed",
+  } as const;
+  const missingBody = reportQuality?.cited_papers_without_body_evidence?.length ?? 0;
+  const reviewDiagnostics = Object.entries(execution?.delivery_diagnostics ?? {})
+    .filter(([stage]) => ["agent_design_structure_repair", "agent_design_timing_repair", "agent_design_repair", "agent_review", "agent_revision",
+      "agent_revision_check", "agent_claim_repair"].includes(stage));
+  const independence = execution?.evaluation_assessment?.independence;
+  const conceptOnly = execution?.revision_stop_reason === "design_not_ready";
+  const methodLabels = {scheduled_intervention: "Scheduled intervention", computational: "Computational study",
+    literature_review: "Literature review", other: "Other research method"} as const;
+  const scheduleLabels = {included: "Schedule specified", required: "The design needs an intervention schedule",
+    not_required: "No intervention schedule required"} as const;
+  const evaluationLabel = conceptOnly ? "Concept draft · Full proposal not scored"
+    : !scored ? execution?.evaluation_status === "incomplete" ? "Evaluation incomplete" : "Evaluation unavailable" : independence === "same_model"
+    ? "Same-model automated evaluation" : independence === "different_model"
+      ? "Separate-model automated evaluation" : "Automated evaluation";
+  const deliveryIssues = new Set([
+    ...(reportQuality?.warnings ?? []).flatMap((code) => {
+      const label = deliveryWarningLabels[code];
+      return label ? [t(label)] : [];
+    }),
+    ...(review?.high_impact_defects ?? []),
+    ...(reportQuality?.unresolved_requirements ?? []),
+    ...(execution?.delivery_issues ?? []).map((code) => t(deliveryWarningLabels[code] ?? code)),
+    ...(conceptOnly ? execution?.intermediate_results?.research_design?.local_findings ?? [] : [])
+      .map((code) => t(deliveryWarningLabels[code] ?? code)),
+  ]);
 
   return (
-    <div className="result-stack">
+    <section className="input-panel" aria-label={t("Evidence and review status")}>
+      {status ? <h3>{t(deliveryLabels[status])}</h3> : <p>{t("Delivery status was not recorded.")}</p>}
+      {execution?.delivery_mode && execution.delivery_mode !== "standard" &&
+        <p role="status">{t({
+          provisional: "Full provisional proposal saved. Some design checks remain unresolved.",
+          single_prompt: "Full proposal saved using fallback generation. Some stages were unavailable.",
+          design_template: "A working draft was assembled from saved material. Some sections require development.",
+        }[execution.delivery_mode])}</p>}
+      <dl className="research-status-list">
+        <div><dt>{t("Generation status")}</dt><dd>{t(conceptOnly ? "Concept draft" : "Draft generated")}</dd></div>
+        {execution?.research_method && <div><dt>{t("Research method")}</dt>
+          <dd>{t(methodLabels[execution.research_method])}</dd></div>}
+        {execution?.study_schedule_status && <div><dt>{t("Intervention schedule")}</dt>
+          <dd>{t(scheduleLabels[execution.study_schedule_status])}</dd></div>}
+        {execution?.primary_assessment_time && <div><dt>{t("Planned primary assessment")}</dt>
+          <dd>{execution.primary_assessment_time}</dd></div>}
+        {execution?.review_status ? <div><dt>{t("Review status")}</dt>
+          <dd>{t(reviewLabels[execution.review_status])}</dd></div> : null}
+        <div><dt>{t("Evaluation source")}</dt><dd>{t(evaluationLabel)}</dd></div>
+        {([
+          ["research_gap", "Research gap assessment"],
+          ["research_hypothesis", "Hypothesis assessment"],
+          ["research_design", "Research design assessment"],
+        ] as const).map(([key, label]) => {
+          const score = execution?.intermediate_results?.[key]?.assessment?.score;
+          return typeof score === "number" ? <div key={key}><dt>{t(label)}</dt><dd>{score}/100</dd></div> : null;
+        })}
+        {coverage ? <>
+          {coverage.initial_snapshot_papers != null ? <div><dt>{t("Papers in initial snapshot")}</dt>
+            <dd>{coverage.initial_snapshot_papers}</dd></div> : null}
+          <div><dt>{t("Abstracts read for this task")}</dt><dd>{coverage.abstracts_in_context}</dd></div>
+          <div><dt>{t("Body passages read for this task")}</dt><dd>{coverage.body_passages_in_context}</dd></div>
+        </> : null}
+        {reportQuality?.body_length ? <div>
+          <dt>{t(conceptOnly ? "Concept draft length" : "Proposal body length")}</dt>
+          <dd>{reportQuality.body_length.count} / {reportQuality.body_length.limit}{" "}
+            {t(reportQuality.body_length.unit === "mixed_chinese" ? "Chinese characters and other words" : "words")}</dd>
+        </div> : null}
+      </dl>
+      <p>{t(conceptOnly ? "Research concept saved. Design checks blocked full proposal generation."
+        : "Generated research draft; scientific validity has not been independently verified.")}</p>
+      {reportQuality?.evidence_status === "abstract_only"
+        ? <p role="status">{t("Evidence is limited to abstracts; no body passages were read.")}</p> : null}
+      {execution?.literature_unverified && <p role="status">
+        {t("No source text was available. The research gap and novelty still need literature verification.")}
+      </p>}
+      {execution?.stop_reason && execution.stop_reason !== "evidence_ready"
+        ? <p role="status">{t(execution.stop_reason === "no_new_evidence"
+          ? "The current literature pool yielded no new evidence; sufficiency was not confirmed."
+          : "Evidence collection stopped within its limits; sufficiency was not confirmed.")}</p> : null}
+      {missingBody ? <p role="status">{t("Some cited papers have no verified body excerpts.")} ({missingBody})</p> : null}
+      {execution?.revision_stop_reason === "no_verified_progress"
+        ? <p role="status">{t("Revision stopped after two attempts without verified improvement.")}</p> : null}
+      {execution?.selected_revision != null && Boolean(execution.revision_count) ? (
+        <p>{t("Selected draft")} · {execution.selected_revision === 0 ? t("Initial draft") : execution.selected_revision}
+          {" / "}{execution.revision_count}</p>
+      ) : null}
+      {reviewDiagnostics.length ? <details>
+        <summary>{t("Review diagnostics")}</summary>
+        <ul>{reviewDiagnostics.map(([stage, reason]) => <li key={stage}><code>{stage}</code> {reason}</li>)}</ul>
+      </details> : null}
+      {deliveryIssues.size ? <ul>{Array.from(deliveryIssues, (issue) => <li key={issue}>{issue}</li>)}</ul> : null}
+      {scored ? <p>{t("Automated model score; it is not independent quality certification.")}</p> : null}
+    </section>
+  );
+}
+
+function CitationParagraph({ value, links }: { value: string; links: ReadonlyMap<string, string> }) {
+  const labels = [...links.keys()].filter((label) => value.includes(label)).sort((a, b) => b.length - a.length);
+  if (!labels.length) return <p className="research-copy">{value}</p>;
+  const pattern = new RegExp("(" + labels.map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
+  return <p className="research-copy">{value.split(pattern).map((part, index) => {
+    const id = links.get(part);
+    return id ? <a key={index} href={"#evidence-" + id} onClick={() => {
+      const details = document.getElementById("evidence-" + id)?.closest("details");
+      if (details) details.open = true;
+    }}>{part}</a> : part;
+  })}</p>;
+}
+
+function ResearchProposalText({ value, links }: { value: string; links: ReadonlyMap<string, string> }) {
+  return (
+    <div className="research-proposal-copy">
+      {value.split(/^(#{1,6})[ \t]+(.+)$/gm).map((part, index) => {
+        if (index % 3 === 1) return null;
+        if (index % 3 === 2) {
+          const Heading = index === 2 && value.startsWith("# ") ? "h4" : "h5";
+          return <Heading key={index}>{part.trim()}</Heading>;
+        }
+        const body = part.trim().replace(/^---[ \t]*$/gm, "").trim();
+        return body ? <CitationParagraph key={index} value={body} links={links} /> : null;
+      })}
+    </div>
+  );
+}
+
+function downloadProposal(markdown: string) {
+  const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "research-proposal.md";
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
+function ResearchResultView({ result, demoMode }: { result: ResearchResult; demoMode: boolean }) {
+  const stages = useMemo(() => buildStages(result), [result]);
+  const citations = reportCitationRenderer(result, t("Source unavailable"));
+  const proposal = citations.render(readerProposal(result.proposal));
+  const proposalPapers = new Set(citations.used);
+  const renderedStages = stages.map((stage) => ({ ...stage, value: citations.render(stage.value) }));
+  const retrieval = result.embedding_analysis?.retrieval_database as { quality?: string } | undefined;
+  const execution = result.agent_execution;
+
+  return (
+    <div className="result-stack research-result">
       <header className="result-header">
         <div>
           <p className="overline">
             {t(demoMode ? "Demo data" : "Backend integration")} | {t(conditionLabel(result.condition))}
           </p>
           <h2>{result.topic}</h2>
+          {retrieval?.quality === "limited" ? <p className="research-version">
+            {t("Literature retrieval has limitations.")}
+          </p> : null}
         </div>
       </header>
 
-      <PaperSection papers={result.papers} />
-      {retrieval && result.retrieval_snapshot_id ? <p>
-        {t("Literature version ID")}: <code>{result.retrieval_snapshot_id}</code>
-        {retrieval.quality === "limited" ? ` — ${t("Fewer suitable papers were found. Refresh to search for more.")}` : ""}
-      </p> : null}
+      <ResearchDeliveryPanel status={result.delivery_status} execution={execution} scored={Boolean(result.evaluation)} />
 
       {stages.length ? (
         <section className="stage-grid">
-          {stages.map((stage) => (
-            <article className="stage-card" key={t(stage.title)}>
+          {renderedStages.map((stage) => (
+            <article className={[
+              "stage-card",
+              stage.title === "Research Question" ? "research-question" : "",
+              stage.value.length > 520 ? "research-stage-wide" : "",
+            ].filter(Boolean).join(" ")} key={stage.title}>
               <div className="card-title">
                 <stage.icon aria-hidden="true" />
-                <h3>{stage.title}</h3>
+                <h3>{t(stage.title)}</h3>
               </div>
-              <p>{stage.value}</p>
+              <CitationParagraph value={stage.value} links={citations.links} />
             </article>
           ))}
         </section>
       ) : null}
 
-      <section className="stage-card">
+      <section className="stage-card research-proposal">
         <div className="card-title">
           <FileText aria-hidden="true" />
           <h3>{t(result.draft_proposal ? "Revised Proposal" : "Proposal Draft")}</h3>
         </div>
-        <p>{result.proposal}</p>
+        <button type="button" className="secondary-button" onClick={() => downloadProposal(
+          proposalMarkdown(result.topic, proposal, proposalPapers, t("References")),
+        )}>{t("Download proposal Markdown")}</button>
+        <ResearchProposalText value={proposal} links={citations.links} />
       </section>
 
-      {result.agent_execution ? <section className="input-panel" aria-label={t("Evidence and review status")}>
-        {result.delivery_status ? <h3>{t(deliveryLabels[result.delivery_status])}</h3> : null}
-        <p>{t("Generated research draft; scientific validity has not been independently verified.")}</p>
-        {(result.agent_execution.report_quality as { evidence_status?: string } | undefined)?.evidence_status === "abstract_only"
-          ? <p role="status">{t("Evidence is limited to abstracts; no body passages were read.")}</p> : null}
-        {result.agent_execution.stop_reason !== "evidence_ready"
-          ? <p role="status">{t("Evidence collection stopped within its limits; sufficiency was not confirmed.")}</p> : null}
-        {(result.agent_execution.report_quality as { unresolved_requirements?: string[] } | undefined)?.unresolved_requirements?.length
-          ? <ul>{(result.agent_execution.report_quality as { unresolved_requirements: string[] }).unresolved_requirements.map((item, i) => <li key={i}>{item}</li>)}</ul> : null}
-        <p>{t("Automated model score; it is not independent quality certification.")}</p>
+      {citations.missing.size ? <p role="status">{t("Some citations could not be matched to retrieved evidence.")}</p> : null}
+
+      {citations.used.size && !hasProposalBibliography(proposal) ? <section className="input-panel">
+        <h3>{t("References")}</h3>
+        <ul>{Array.from(citations.used, (paper) => <li key={paper.url + paper.title}>
+          <a href={sourceHref(paper)}>{referenceLine(paper)}</a>
+        </li>)}</ul>
       </section> : null}
+
+      {result.report_references && Object.keys(result.report_references).length ? <details className="evidence-reference-index">
+        <summary>{t("Evidence reference IDs")}</summary>
+        <dl>{Object.keys(result.report_references).map((id) => {
+          const source = citations.resolve(id.toUpperCase());
+          if (!source) return null;
+          return <div key={id} id={"evidence-" + id.toUpperCase()}>
+            <dt><a href={sourceHref(source.paper)}>{source.paper.title}</a></dt>
+            <dd><code>{id}</code>{source.binding.excerpt ? <p>{source.binding.excerpt}</p> : null}</dd>
+          </div>;
+        })}</dl>
+      </details> : null}
+
+      <PaperSection papers={result.papers} />
       {result.evaluation
-        ? <EvaluationPanel evaluation={result.evaluation} fallbackReason={result.metrics?.fallback_reason} />
-        : <p role="status">{t("Evaluation unavailable")}</p>}
+        ? <EvaluationPanel evaluation={result.evaluation} fallbackReason={result.metrics?.fallback_reason}
+            execution={execution} />
+        : execution?.revision_stop_reason !== "design_not_ready"
+          ? <p role="status">{t(execution?.evaluation_status === "incomplete" ? "Evaluation incomplete" : "Evaluation unavailable")}</p>
+          : null}
       {result.agent_execution ? <details className="input-panel">
         <summary>{t("Agent decisions and evidence")}</summary>
         {result.agent_execution.completion_status === "partial" ? <p role="status">{t("Evidence or review limitations remain in this draft")}</p> : null}
@@ -1027,7 +1300,14 @@ function LogicGraphPanel({ graph }: { graph: NonNullable<ResearchResult["proposa
   );
 }
 
-function EvaluationPanel({ evaluation, fallbackReason }: { evaluation: Evaluation; fallbackReason?: string | null }) {
+function EvaluationPanel({ evaluation, fallbackReason, execution }: {
+  evaluation: Evaluation;
+  fallbackReason?: string | null;
+  execution?: AgentExecution | null;
+}) {
+  const evidenceStatus = execution?.report_quality?.evidence_status;
+  const limited = execution?.evaluation_assessment?.evidence_limited
+    ?? (evidenceStatus === "abstract_only" || evidenceStatus === "none");
   const scores = [
     ["Clarity", evaluation.clarity],
     ["Logic", evaluation.logic],
@@ -1047,7 +1327,7 @@ function EvaluationPanel({ evaluation, fallbackReason }: { evaluation: Evaluatio
 
       {typeof evaluation.weighted_total === "number" ? (
         <div className="final-score-card">
-          <span>{t("Final Proposal Score")}</span>
+          <span>{t(limited ? "Evidence-limited draft score" : "Final Proposal Score")}</span>
           <strong>{evaluation.weighted_total.toFixed(1)}/100</strong>
         </div>
       ) : (
@@ -1107,6 +1387,7 @@ function RubricScoreTable({ scores }: { scores: NonNullable<Evaluation["rubric_s
 
 function buildStages(result: ResearchResult) {
   return [
+    { title: "Research Question", value: result.question, icon: BrainCircuit },
     { title: "Literature Summary", value: result.summary, icon: BookOpen },
     { title: "Scholarly Positioning", value: result.scholarly_positioning, icon: BookOpen },
     { title: "Domain Router", value: result.domain_router, icon: ClipboardList },
@@ -1114,7 +1395,6 @@ function buildStages(result: ResearchResult) {
     { title: "Concept Definition", value: result.concept_definition, icon: BrainCircuit },
     { title: "Technical Feasibility", value: result.technical_feasibility, icon: ClipboardList },
     { title: "Research Gap", value: result.gap, icon: Search },
-    { title: "Research Question", value: result.question, icon: BrainCircuit },
     { title: "Theoretical Mechanism", value: result.theoretical_mechanism, icon: BrainCircuit },
     { title: "Hypothesis", value: result.hypothesis, icon: Lightbulb },
     { title: "Operationalization & Causal Check", value: result.operationalization_causal_check, icon: ClipboardList },

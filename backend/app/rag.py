@@ -4,10 +4,13 @@ import re
 import unicodedata
 from uuid import uuid4
 
+import httpx
+from psycopg import OperationalError
+
 from app import rag_store
 from app.config import settings
 from app.embedding_store import input_hash, profile_for
-from app.job_execution import JobAborted, JobExecution, current_execution
+from app.job_execution import EmbeddingBudgetExhausted, JobAborted, JobExecution, current_execution
 from app.literature_client import add_unique_paper, clean_retrieval_query, search_candidates
 from app.literature_clustering import cosine, paper_text
 from app.model_options import model_entry
@@ -18,6 +21,13 @@ from app.fulltext import selection_policy, enrich as enrich_fulltext
 
 
 RELEVANCE_VERSION = "topic-context-v2"
+
+
+class LiteratureUnavailable(ValueError):
+    """Retrieval finished without a usable evidence set."""
+
+
+LITERATURE_AVAILABILITY_ERRORS = (LiteratureUnavailable, httpx.HTTPError, OSError, OperationalError)
 
 STOP = set("the a an of in on for to and or with using application applications study studies research paper papers ai artificial intelligence based".split())
 DOMAINS = {
@@ -78,6 +88,7 @@ async def retrieve(client, request, owner):
         rank_key = content_hash([rank_key, "agent-on-demand-v1"])
     # Same topic shares candidates across generation AND embedding models.
     async with rag_store.build_lock(content_hash([owner, query_key])):
+        embedding_budget_exhausted = False
         pool = await rag_store.head(owner, query_key)
         if request.retrieval_mode == "refresh":
             pool = None
@@ -89,7 +100,11 @@ async def retrieve(client, request, owner):
             query = pool["query"]
         else:
             query = await english_query(client, clean_retrieval_query(request.topic))
-            query_vector = (await client.embed_texts([query], stage="rag_query_embedding"))[0]
+            try:
+                query_vector = (await client.embed_texts([query], stage="rag_query_embedding"))[0]
+            except EmbeddingBudgetExhausted:
+                query_vector = None
+                embedding_budget_exhausted = True
             papers = await rag_store.corpus(query, terms_for(query), profile, query_vector, settings.rag_candidates)
             sources = {"origin": "database", "sources": {}}
             if (request.retrieval_mode == "refresh" or request.retrieval_pool_group
@@ -103,11 +118,11 @@ async def retrieve(client, request, owner):
                 papers.extend(Paper.model_validate(p) for p in expanded["papers"])
                 sources = expanded["sources"]
             papers = deduplicate(papers)[:settings.rag_candidates]
-            if not papers:
-                raise ValueError("No usable literature found; refresh when sources recover")
+            if not papers and not embedding_budget_exhausted:
+                raise LiteratureUnavailable("no_usable_literature")
             pool = await rag_store.save_pool(owner, query_key, query, papers, sources)
 
-        if agent_mode and execution.budget_root.enforce_token_limits:
+        if agent_mode and execution.budget_root.enforce_token_limits and not embedding_budget_exhausted:
             # Reuse cached vectors freely. Bound new indexing so evidence selection retains budget.
             known = await rag_store.cached_embeddings(profile, [input_hash(paper_text(p)) for p in papers])
             remaining = max(0, min(8000, 20000 - execution.provider_usage()["embedding_tokens"]))
@@ -121,35 +136,62 @@ async def retrieve(client, request, owner):
                     remaining -= cost
             papers = bounded
             if not papers:
-                raise ValueError("No literature candidate fits the remaining embedding budget")
+                raise LiteratureUnavailable("no_candidate_within_embedding_budget")
         texts = [paper_text(p) for p in papers]
-        vectors = await client.embed_texts([query, *texts], stage="rag_candidate_embedding")
+        hashes = [input_hash(text) for text in [query, *texts]]
+        if not embedding_budget_exhausted:
+            try:
+                vectors = await client.embed_texts([query, *texts], stage="rag_candidate_embedding")
+            except EmbeddingBudgetExhausted:
+                embedding_budget_exhausted = True
+        if embedding_budget_exhausted:
+            cached = await rag_store.cached_embeddings(profile, hashes)
+            vectors = [cached.get(digest) for digest in hashes]
+        query_vector, *candidate_vectors = vectors
         versions = await rag_store.ingest(papers)
-        await rag_store.link_vectors(versions, profile, [input_hash(text) for text in texts])
+        indexed = [(version, digest) for version, digest, vector
+                   in zip(versions, hashes[1:], candidate_vectors, strict=True) if vector is not None]
+        if indexed:
+            indexed_versions, indexed_hashes = zip(*indexed)
+            await rag_store.link_vectors(indexed_versions, profile, indexed_hashes)
         scored = []
-        for paper, version, vector in zip(papers, versions, vectors[1:], strict=True):
+        for paper, version, vector in zip(papers, versions, candidate_vectors, strict=True):
             eligible, overlap, reason = relevance(paper, query)
-            score = cosine(vectors[0], vector)
-            if threshold is not None and score < threshold:
+            score = cosine(query_vector, vector) if query_vector is not None and vector is not None else None
+            if threshold is not None and score is not None and score < threshold:
                 eligible, reason = False, "below_calibrated_threshold"
             scored.append({"version": str(version), "paper": paper.model_dump(mode="json"),
                            "cosine": score, "topic_overlap": overlap, "eligible": eligible, "reason": reason})
-        scored.sort(key=lambda row: (-row["cosine"], row["version"]))
+        scored.sort(key=lambda row: (
+            row["cosine"] is None,
+            -row["cosine"] if row["cosine"] is not None else -row["topic_overlap"],
+            row["version"],
+        ))
         selected = [row for row in scored if row["eligible"]][:request.max_papers]
-        if not selected:
-            raise ValueError("No topic-matched abstract available; retrieval is insufficient")
+        if not selected and not embedding_budget_exhausted:
+            raise LiteratureUnavailable("no_topic_matched_abstract")
         chosen = [Paper.model_validate(row["paper"]) for row in selected]
         snapshot = "rag-" + str(uuid4())
         metadata = {
             "mode": "database_snapshot", "pool_id": str(pool["id"]), "embedding_profile": profile,
             "candidate_count": len(papers), "selected_count": len(chosen), "requested_count": request.max_papers,
-            "quality": "complete" if len(chosen)==request.max_papers else "limited",
+            "quality": "complete" if len(chosen) == request.max_papers and not embedding_budget_exhausted else "limited",
             "relevance_policy": RELEVANCE_VERSION + "; not human-calibrated relevance",
             "cosine_threshold": threshold, "sources": pool["payload"],
             "ranking": [{key:value for key,value in row.items() if key != "paper"} for row in scored],
         }
+        if embedding_budget_exhausted:
+            metadata["embedding_budget_exhausted"] = True
+            metadata["ranking_mode"] = "partial_embedding_and_keyword" if any(
+                row["cosine"] is not None for row in scored
+            ) else "keyword_only"
+            # A later job can compute and publish the normal ranking using new quota.
+            rank_key = content_hash([rank_key, "embedding-budget-fallback", str(execution.job_id)])
+            saved = await rag_store.ranking(owner, pool["id"], rank_key)
+            if saved:
+                return saved
         if request.fulltext_mode == "auto" and settings.fulltext_enabled:
-            metadata["fulltext"] = await enrich_fulltext(client, chosen, [row["version"] for row in selected], query, vectors[0])
+            metadata["fulltext"] = await enrich_fulltext(client, chosen, [row["version"] for row in selected], query, query_vector)
         else:
             metadata["fulltext"] = {"status": "disabled", "selected_chunks": []}
         payload = {"snapshot_id": snapshot, "papers": [p.model_dump(mode="json") for p in chosen], "query": query, "metadata": metadata}
@@ -157,7 +199,8 @@ async def retrieve(client, request, owner):
         return payload
 
 
-async def retrieve_checkpointed(client, request, *, operation=None, signature_parts=None, record_name="rag_retrieval"):
+async def retrieve_checkpointed(client, request, *, operation=None, signature_parts=None, record_name="rag_retrieval",
+                                on_unavailable=None):
     """Hierarchical checkpoint: cached DB reads must not skip paid parent steps on restart."""
     parent = current_execution.get()
     owner = getattr(parent, "rag_owner", "local")
@@ -166,6 +209,8 @@ async def retrieve_checkpointed(client, request, *, operation=None, signature_pa
                               request.fulltext_mode, settings.fulltext_enabled, selection_policy()])
     if signature_parts is not None:
         signature = content_hash([record_name, signature_parts])
+    if on_unavailable:
+        signature = content_hash([signature, "recoverable_literature_v1"])
     position = parent.position
     parent.position += 1
     if position < len(parent.progress):
@@ -195,7 +240,15 @@ async def retrieve_checkpointed(client, request, *, operation=None, signature_pa
         original_execution = client.execution
         client.execution = child
         try:
-            record["output"] = await operation(owner) if operation else await retrieve(client, request, owner)
+            try:
+                record["output"] = await operation(owner) if operation else await retrieve(client, request, owner)
+            except LITERATURE_AVAILABILITY_ERRORS as exc:
+                if not on_unavailable:
+                    raise
+                if any("output" not in child for child in record["children"]):
+                    raise JobAborted("provider_outcome_unknown") from exc
+                reason = str(exc) if isinstance(exc, LiteratureUnavailable) else type(exc).__name__
+                record["output"] = on_unavailable(reason)
             await parent._save()
         finally:
             client.execution = original_execution
